@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1024" viewBox="0 0 2048 1024">
+  <defs>
+    <!-- Primary ocean depth gradient (pole-to-pole variation) -->
+    <linearGradient id="oceanDepth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#030f1c"/>
+      <stop offset="30%"  stop-color="#020c18"/>
+      <stop offset="50%"  stop-color="#030f1e"/>
+      <stop offset="70%"  stop-color="#020c18"/>
+      <stop offset="100%" stop-color="#030f1c"/>
+    </linearGradient>
+    <!-- Tropical mid-ocean glow (deep water appears slightly lighter at equator) -->
+    <radialGradient id="equatorialGlow" cx="50%" cy="50%" r="45%" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2048" y2="1024">
+      <stop offset="0%"   stop-color="#05172a" stop-opacity="1"/>
+      <stop offset="60%"  stop-color="#020c18" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#020c18" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Edge darkening vignette -->
+    <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
+      <stop offset="0%"   stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#010810" stop-opacity="0.70"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Ocean base -->
+  <rect width="2048" height="1024" fill="url(#oceanDepth)"/>
+  <!-- Equatorial warmth (deep Pacific/Atlantic glow) -->
+  <rect width="2048" height="1024" fill="url(#equatorialGlow)"/>
+  <!-- Edge vignette for depth -->
+  <rect width="2048" height="1024" fill="url(#vignette)"/>
+
+  <!-- Graticule lines — subtle, nautical-chart feel -->
+  <g fill="none" stroke="#183458" stroke-width="0.55" opacity="0.38">
+    <!-- Tropics and polar circles (labeled latitudes) -->
+    <line x1="0" y1="189" x2="2048" y2="189"/>
+    <line x1="0" y1="835" x2="2048" y2="835"/>
+    <!-- Intermediate parallels -->
+    <line x1="0" y1="256" x2="2048" y2="256"/>
+    <line x1="0" y1="768" x2="2048" y2="768"/>
+    <!-- Meridians -->
+    <line x1="256"  y1="0" x2="256"  y2="1024"/>
+    <line x1="512"  y1="0" x2="512"  y2="1024"/>
+    <line x1="768"  y1="0" x2="768"  y2="1024"/>
+    <line x1="1024" y1="0" x2="1024" y2="1024"/>
+    <line x1="1280" y1="0" x2="1280" y2="1024"/>
+    <line x1="1536" y1="0" x2="1536" y2="1024"/>
+    <line x1="1792" y1="0" x2="1792" y2="1024"/>
+  </g>
+  <!-- Equator — slightly emphasized -->
+  <line x1="0" y1="512" x2="2048" y2="512" stroke="#1e4878" stroke-width="0.85" opacity="0.55"/>
+</svg>
