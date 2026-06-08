@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GlobeGL from 'react-globe.gl'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 // LABELRANK thresholds per zoom tier.
@@ -107,6 +108,7 @@ function labelSizeForRank(rank) {
 
 export default function Globe() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const globeRef = useRef()
   const stageRef = useRef()
   const [countries, setCountries] = useState([])
@@ -212,10 +214,10 @@ export default function Globe() {
   return (
     <section className="page">
       <div className="page-card page-card--wide">
-        <p className="page-eyebrow">Explore</p>
-        <h1>Globe View</h1>
+        <p className="page-eyebrow">{t('globe.eyebrow')}</p>
+        <h1>{t('globe.title')}</h1>
         <p className="page-description">
-          Click any country to explore destinations.
+          {t('globe.description')}
         </p>
         <div
           className={`globe-stage${hoveredCountry ? ' globe-stage--hover' : ''}`}
@@ -255,7 +257,7 @@ export default function Globe() {
           />
         </div>
         <p className="globe-hint">
-          Scroll to zoom · Drag to rotate · Click a country to explore
+          {t('globe.hint')}
         </p>
       </div>
     </section>

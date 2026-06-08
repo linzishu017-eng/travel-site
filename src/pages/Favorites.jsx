@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useFavorites } from '../context/FavoritesContext'
 
 function FavSection({ title, items, renderItem }) {
+  const { t } = useTranslation()
   return (
     <section className="fav-section">
       <h2>{title}</h2>
       {items.length === 0 ? (
-        <p className="fav-empty">Nothing saved yet.</p>
+        <p className="fav-empty">{t('favorites.nothingSaved')}</p>
       ) : (
         <ul className="fav-list">
           {items.map((item) => renderItem(item))}
@@ -17,6 +19,7 @@ function FavSection({ title, items, renderItem }) {
 }
 
 function FavItem({ to, primary, secondary, onRemove }) {
+  const { t } = useTranslation()
   return (
     <li className="fav-item">
       <Link to={to} className="fav-item__link">
@@ -27,9 +30,8 @@ function FavItem({ to, primary, secondary, onRemove }) {
         type="button"
         className="fav-item__remove"
         onClick={onRemove}
-        aria-label={`Remove ${primary} from favorites`}
+        aria-label={t('favorites.removeAria', { name: primary })}
       >
-        {/* Filled heart — click to un-save */}
         <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />
         </svg>
@@ -40,6 +42,8 @@ function FavItem({ to, primary, secondary, onRemove }) {
 
 export default function Favorites() {
   const { favorites, removeFavorite } = useFavorites()
+  const { t } = useTranslation()
+
   const totalCount =
     favorites.countries.length +
     favorites.attractions.length +
@@ -48,17 +52,17 @@ export default function Favorites() {
   return (
     <section className="page">
       <div className="page-card page-card--wide">
-        <p className="page-eyebrow">Saved</p>
-        <h1>My Favorites</h1>
+        <p className="page-eyebrow">{t('favorites.eyebrow')}</p>
+        <h1>{t('favorites.title')}</h1>
         <p className="page-description">
           {totalCount === 0
-            ? 'Start exploring and save your favorite places.'
-            : `${totalCount} saved place${totalCount === 1 ? '' : 's'}.`}
+            ? t('favorites.emptyDesc')
+            : t('favorites.savedCount', { count: totalCount })}
         </p>
 
         <div className="fav-sections">
           <FavSection
-            title="Countries"
+            title={t('favorites.countries')}
             items={favorites.countries}
             renderItem={(c) => (
               <FavItem
@@ -71,7 +75,7 @@ export default function Favorites() {
           />
 
           <FavSection
-            title="Attractions"
+            title={t('favorites.attractions')}
             items={favorites.attractions}
             renderItem={(a) => (
               <FavItem
@@ -84,7 +88,7 @@ export default function Favorites() {
           />
 
           <FavSection
-            title="Hotels"
+            title={t('favorites.hotels')}
             items={favorites.hotels}
             renderItem={(h) => (
               <FavItem

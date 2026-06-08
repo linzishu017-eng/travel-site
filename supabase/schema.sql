@@ -128,9 +128,11 @@ CREATE POLICY "public_read_best_time_data"
   ON public.best_time_data FOR SELECT TO anon, authenticated USING (true);
 
 
--- ── 5. POLICIES — Development insert ────────────────────────────
--- Allow the Admin page to INSERT rows without authentication.
--- ⚠️  Replace TO anon with TO authenticated once auth is added.
+-- ── 5. POLICIES — Admin write ────────────────────────────────────
+-- Only authenticated users with role = 'admin' in the profiles table
+-- can INSERT, UPDATE, or DELETE content rows.
+-- The Admin page in the app is protected by AdminRoute (frontend) +
+-- this policy (database), so both layers must pass.
 
 DROP POLICY IF EXISTS "dev_insert_countries"      ON public.countries;
 DROP POLICY IF EXISTS "dev_insert_regions"        ON public.regions;
@@ -138,18 +140,69 @@ DROP POLICY IF EXISTS "dev_insert_attractions"    ON public.attractions;
 DROP POLICY IF EXISTS "dev_insert_hotels"         ON public.hotels;
 DROP POLICY IF EXISTS "dev_insert_best_time_data" ON public.best_time_data;
 
-CREATE POLICY "dev_insert_countries"
-  ON public.countries      FOR INSERT TO anon WITH CHECK (true);
+-- Also drop any old admin-write policies so the script is safe to re-run.
+DROP POLICY IF EXISTS "admin_write_countries"      ON public.countries;
+DROP POLICY IF EXISTS "admin_write_regions"        ON public.regions;
+DROP POLICY IF EXISTS "admin_write_attractions"    ON public.attractions;
+DROP POLICY IF EXISTS "admin_write_hotels"         ON public.hotels;
+DROP POLICY IF EXISTS "admin_write_best_time_data" ON public.best_time_data;
 
-CREATE POLICY "dev_insert_regions"
-  ON public.regions        FOR INSERT TO anon WITH CHECK (true);
+-- Helper: returns true when the calling user has role = 'admin'
+-- in the profiles table.  Used in WITH CHECK / USING clauses below.
+-- (Defined inline so no separate function object is needed.)
 
-CREATE POLICY "dev_insert_attractions"
-  ON public.attractions    FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "admin_write_countries"
+  ON public.countries
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  );
 
-CREATE POLICY "dev_insert_hotels"
-  ON public.hotels         FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "admin_write_regions"
+  ON public.regions
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  );
 
-CREATE POLICY "dev_insert_best_time_data"
-  ON public.best_time_data FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "admin_write_attractions"
+  ON public.attractions
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  );
+
+CREATE POLICY "admin_write_hotels"
+  ON public.hotels
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  );
+
+CREATE POLICY "admin_write_best_time_data"
+  ON public.best_time_data
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+  );
 

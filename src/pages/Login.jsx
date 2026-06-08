@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -19,7 +21,7 @@ export default function Login() {
       await signIn(email, password)
       navigate('/')
     } catch (err) {
-      setError(err.message || 'Login failed. Please try again.')
+      setError(err.message || t('login.failed'))
     } finally {
       setLoading(false)
     }
@@ -28,18 +30,16 @@ export default function Login() {
   return (
     <section className="page">
       <div className="page-card auth-card">
-        <p className="page-eyebrow">Welcome back</p>
-        <h1 className="auth-card__title">Log in</h1>
-        <p className="auth-card__subtitle">
-          Sign in to your account to continue.
-        </p>
+        <p className="page-eyebrow">{t('login.eyebrow')}</p>
+        <h1 className="auth-card__title">{t('login.title')}</h1>
+        <p className="auth-card__subtitle">{t('login.subtitle')}</p>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {error && <p className="auth-form__error">{error}</p>}
 
           <div className="auth-form__field">
             <label className="auth-form__label" htmlFor="login-email">
-              Email address
+              {t('login.emailLabel')}
             </label>
             <input
               id="login-email"
@@ -49,13 +49,13 @@ export default function Login() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={t('login.emailPlaceholder')}
             />
           </div>
 
           <div className="auth-form__field">
             <label className="auth-form__label" htmlFor="login-password">
-              Password
+              {t('login.passwordLabel')}
             </label>
             <input
               id="login-password"
@@ -65,7 +65,7 @@ export default function Login() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Your password"
+              placeholder={t('login.passwordPlaceholder')}
             />
           </div>
 
@@ -74,14 +74,14 @@ export default function Login() {
             type="submit"
             disabled={loading}
           >
-            {loading ? 'Signing in…' : 'Sign in'}
+            {loading ? t('login.signingIn') : t('login.signIn')}
           </button>
         </form>
 
         <p className="auth-card__footer">
-          Don&apos;t have an account?{' '}
+          {t('login.noAccount')}{' '}
           <Link to="/register" className="auth-card__link">
-            Create one
+            {t('login.createOne')}
           </Link>
         </p>
       </div>

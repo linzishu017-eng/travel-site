@@ -1,3 +1,4 @@
+
 .navbar {
   align-items: center;
   background: rgba(255, 255, 255, 0.92);
@@ -99,6 +100,65 @@
 .navbar__logout:hover {
   background: #f3f4f6;
   color: var(--text-h);
+}
+
+/* ─── Language switcher ──────────────────────────────────────────────────── */
+
+.lang-switcher {
+  appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23888' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E") no-repeat right 8px center;
+  background-size: 8px 5px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 6px;
+  color: var(--text-s, #6b7280);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 24px 4px 8px;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.lang-switcher:hover,
+.lang-switcher:focus {
+  border-color: var(--accent, #3b82f6);
+  color: var(--text-h, #111827);
+  outline: none;
+}
+
+/* ─── RTL overrides ──────────────────────────────────────────────────────── */
+
+[dir="rtl"] .navbar {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .navbar__links {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .lang-switcher {
+  background-position: left 8px center;
+  padding: 4px 8px 4px 24px;
+}
+
+[dir="rtl"] .planner-layout {
+  direction: rtl;
+}
+
+[dir="rtl"] .planner-section__title-row {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .planner-day-footer__row {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .auth-form__label,
+[dir="rtl"] .planner-field__label {
+  text-align: right;
+}
+
+[dir="rtl"] .fav-item {
+  flex-direction: row-reverse;
 }
 
 .app-main {
@@ -744,6 +804,93 @@
   background: var(--accent-h);
 }
 
+/* ── Limited Data Notice ─────────────────────────────────────────────────── */
+
+.country-limited-notice {
+  align-items: flex-start;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px 18px;
+}
+
+.country-limited-notice__icon {
+  font-size: 22px;
+  flex-shrink: 0;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.country-limited-notice__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.country-limited-notice__text {
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.country-limited-notice__hint {
+  color: var(--text);
+  font-size: 13px;
+  margin: 0;
+}
+
+.country-limited-notice__actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+  width: 100%;
+}
+
+.country-limited-notice__plan-btn {
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
+  transition: background 0.15s;
+}
+
+.country-limited-notice__plan-btn:hover {
+  background: var(--accent-h);
+}
+
+.country-limited-notice__suggest-btn {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: not-allowed;
+  display: inline-flex;
+  font-size: 13px;
+  gap: 6px;
+  opacity: 0.65;
+  padding: 7px 14px;
+}
+
+.country-limited-notice__soon-badge {
+  background: #e0f2fe;
+  border-radius: 4px;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 5px;
+}
+
 /* ── Featured Attractions ────────────────────────────────────────────────── */
 
 .country-feat-attractions {
@@ -793,6 +940,41 @@
   object-fit: cover;
   width: 100%;
 }
+
+/* ── Attraction card placeholder (shown when no specific image exists) ──────
+   Replaces the country-hero fallback so attractions don't all look the same. */
+.feat-card__placeholder {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  justify-content: center;
+}
+.feat-card__placeholder-icon {
+  font-size: 30px;
+  line-height: 1;
+  opacity: 0.5;
+}
+.feat-card__placeholder-label {
+  color: var(--text-s, #64748b);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+  text-transform: uppercase;
+}
+/* Per-category background tints */
+.feat-card__placeholder--beach    { background: linear-gradient(135deg, #e0f7fa, #b2ebf2); }
+.feat-card__placeholder--nature   { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); }
+.feat-card__placeholder--mountain { background: linear-gradient(135deg, #eceff1, #cfd8dc); }
+.feat-card__placeholder--desert   { background: linear-gradient(135deg, #fff8e1, #ffe082); }
+.feat-card__placeholder--urban    { background: linear-gradient(135deg, #e8eaf6, #c5cae9); }
+.feat-card__placeholder--museum   { background: linear-gradient(135deg, #fce4ec, #f8bbd0); }
+.feat-card__placeholder--historic { background: linear-gradient(135deg, #fff3e0, #ffcc80); }
+.feat-card__placeholder--palace   { background: linear-gradient(135deg, #fdf6e3, #f9e4b7); }
+.feat-card__placeholder--castle   { background: linear-gradient(135deg, #ede7f6, #d1c4e9); }
+.feat-card__placeholder--general  { background: linear-gradient(135deg, #e0f2fe, #bae6fd); }
 
 .feat-card__body {
   display: flex;
@@ -954,6 +1136,17 @@
     #f8fbff;
   border: 1px solid #dbeafe;
 }
+
+/* Continent-themed hero placeholder gradients.
+   Applied via .country-hero--cont-{continent} when no image loads.
+   Each continent gets a distinct, travel-appropriate colour tone. */
+.country-hero--cont-europe     { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 60%, #e0e7ff 100%); border-color: #bfdbfe; }
+.country-hero--cont-asia       { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 60%, #fed7aa 100%); border-color: #fde68a; }
+.country-hero--cont-americas   { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 60%, #d1fae5 100%); border-color: #bbf7d0; }
+.country-hero--cont-africa     { background: linear-gradient(135deg, #fef9c3 0%, #fef08a 60%, #fde68a 100%); border-color: #fef08a; }
+.country-hero--cont-oceania    { background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 60%, #bae6fd 100%); border-color: #a5f3fc; }
+.country-hero--cont-middle-east{ background: linear-gradient(135deg, #fff1f2 0%, #fecdd3 60%, #ffe4e6 100%); border-color: #fecdd3; }
+.country-hero--cont-general    { background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 60%, #f8fafc 100%); border-color: #e2e8f0; }
 
 .country-hero__image {
   display: block;
@@ -1142,6 +1335,234 @@
   color: var(--text-h);
   font-size: 14px;
   text-align: right;
+}
+
+/* ── Multi-stop route planner ──────────────────────────────────────────────── */
+
+.route-stops-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.route-stop-row {
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  padding: 6px 8px;
+}
+
+.route-stop-row__num {
+  align-items: center;
+  background: var(--accent, #2563eb);
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  height: 22px;
+  justify-content: center;
+  width: 22px;
+}
+
+.route-field--stop {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: var(--text-h);
+  flex: 1;
+  font-size: 13px;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.route-field--stop:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  outline: none;
+}
+
+.route-field--stop:disabled {
+  background: #f8fafc;
+  color: #6b7280;
+  cursor: wait;
+}
+
+.route-stop-controls {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+}
+
+.route-stop-btn {
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  font-size: 10px;
+  height: 26px;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+  width: 26px;
+}
+
+.route-stop-btn:hover:not(:disabled) {
+  background: var(--accent, #2563eb);
+  border-color: var(--accent, #2563eb);
+  color: #fff;
+}
+
+.route-stop-btn:disabled {
+  color: #c0c4cc;
+  cursor: default;
+}
+
+.route-stop-btn--remove {
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.route-stop-btn--remove:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.route-add-stop-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.route-add-stop-btn {
+  background: #eff6ff;
+  border: 1px dashed #93c5fd;
+  border-radius: 6px;
+  color: var(--accent, #2563eb);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  transition: background 0.15s;
+}
+
+.route-add-stop-btn:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.route-add-stop-btn:disabled {
+  color: #9ca3af;
+  cursor: default;
+}
+
+.route-clear-btn {
+  background: transparent;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 13px;
+  margin-left: auto;
+  padding: 8px 14px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.route-clear-btn:hover:not(:disabled) {
+  background: #f3f4f6;
+  color: var(--text-h);
+}
+
+.route-clear-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* ── Route result — multi-stop layout ─────────────────────────────────────── */
+
+.route-result__stops-list {
+  border-bottom: 1px solid #eef2f7;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+}
+
+.route-result__stop {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.route-result__stop-num {
+  align-items: center;
+  background: var(--accent, #2563eb);
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  height: 20px;
+  justify-content: center;
+  width: 20px;
+}
+
+.route-result__stop-name {
+  color: var(--text-h);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.route-result__stats {
+  display: grid;
+  gap: 8px;
+}
+
+.route-result__stats div {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.route-result__stats span {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.route-result__stats strong {
+  color: var(--text-h);
+  font-size: 14px;
+  text-align: right;
+}
+
+/* ── Numbered map marker bubble ───────────────────────────────────────────── */
+
+.route-marker-bubble {
+  align-items: center;
+  background: var(--accent, #2563eb);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  display: flex;
+  font-size: 12px;
+  font-weight: 700;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
 }
 
 .route-map {
@@ -1570,6 +1991,13 @@
   background: #fffbeb;
   border: 1px solid #fde68a;
   color: #92400e;
+}
+
+.admin-badge--dup {
+  background: #fdf4ff;
+  border: 1px solid #e9d5ff;
+  color: #7e22ce;
+  cursor: default;
 }
 
 /* ─── Group (labelled list block) ───────────────────────────────────────────── */
@@ -2782,6 +3210,89 @@
   padding: 8px 12px;
 }
 
+/* ─── Destination match hint ─────────────────────────────────────────────── */
+
+.planner-dest-hint {
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: -2px 0 0;
+  padding: 6px 10px;
+}
+
+.planner-dest-hint--matched {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.planner-dest-hint--unmatched {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+/* ─── Planner data status ────────────────────────────────────────────────── */
+
+.planner-data-status {
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 2px 0 0;
+  padding: 6px 10px;
+}
+
+.planner-data-status--loading {
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  color: #5b21b6;
+}
+
+.planner-data-status--loaded {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.planner-data-status--empty {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+}
+
+.planner-data-status--warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+/* ─── Itinerary data-source note ─────────────────────────────────────────── */
+
+.planner-data-note {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+}
+
+/* ─── Phase 23C-4: Restrictions / avoid note ────────────────────────────── */
+
+.planner-restrictions-note {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+}
+
 /* ─── Activities fieldset reset ─────────────────────────────────────────── */
 
 .planner-fieldset {
@@ -3598,6 +4109,40 @@
   padding: 3px 10px;
 }
 
+/* AI badge shown next to destination name when OpenAI was used */
+.planner-ai-badge {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Notice shown when AI failed and mock fallback was used */
+.planner-ai-fallback-note {
+  background: rgba(234, 179, 8, 0.15);
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  border-radius: 6px;
+  color: #854d0e;
+  font-size: 13px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+}
+
+/* Disclaimer shown at the bottom of every generated itinerary */
+.planner-ai-disclaimer {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-s);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
 .planner-highlights {
   display: flex;
   flex-direction: column;
@@ -3829,4 +4374,1602 @@
   color: var(--text-s);
   font-size: 13px;
   margin: 0;
+}
+
+/* ─── Phase 23B: Trip summary badges ─────────────────────────────────────── */
+
+.planner-trip-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.planner-trip-badge {
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+}
+
+.planner-trip-badge--meta {
+  background: #f3e8ff;
+  color: #6d28d9;
+}
+
+.planner-trip-badge--budget {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.planner-trip-badge--transport {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.planner-trip-badge--interest {
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+/* ─── Phase 23B: Day card header (3-column) ──────────────────────────────── */
+
+/* Override old 4-column rule for the new 3-span header */
+.planner-day-card__header {
+  grid-template-columns: auto 1fr auto;
+}
+
+.planner-day-card__num {
+  background: #7c3aed;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* ─── Phase 23B: Time-of-day blocks (Morning / Afternoon / Evening) ──────── */
+
+.planner-tod {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 12px;
+}
+
+.planner-tod__block {
+  border-left: 3px solid #e9d5ff;
+  margin-bottom: 12px;
+  padding-left: 12px;
+}
+
+.planner-tod__block:nth-child(1) { border-left-color: #fb923c; } /* morning – orange */
+.planner-tod__block:nth-child(2) { border-left-color: #facc15; } /* afternoon – yellow */
+.planner-tod__block:nth-child(3) { border-left-color: #818cf8; } /* evening – indigo */
+
+.planner-tod__label {
+  color: var(--text-h);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.planner-tod__text {
+  color: var(--text-b);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ─── Phase 23B: Day card footer ────────────────────────────────────────── */
+
+.planner-day-footer {
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+}
+
+.planner-day-footer__row {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.planner-day-footer__cell {
+  align-items: flex-start;
+  display: flex;
+  gap: 8px;
+}
+
+.planner-day-footer__icon {
+  font-size: 18px;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+.planner-day-footer__label {
+  color: var(--text-s);
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.planner-day-footer__val {
+  color: var(--text-b);
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+/* ─── Phase 23B: Meals row ───────────────────────────────────────────────── */
+
+.planner-day-meals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planner-day-meals__grid {
+  color: var(--text-b);
+  display: grid;
+  font-size: 13px;
+  gap: 4px 16px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ─── Phase 23B: Day tip box ─────────────────────────────────────────────── */
+
+.planner-day-tip {
+  align-items: flex-start;
+  background: #fefce8;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  color: #713f12;
+  display: flex;
+  font-size: 13px;
+  gap: 8px;
+  line-height: 1.5;
+  padding: 8px 12px;
+}
+
+/* ─── Phase 23B: Accommodation card ─────────────────────────────────────── */
+
+.planner-accom-card {
+  background: #faf5ff;
+  border: 1px solid #e9d5ff;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.planner-accom-card__row {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.planner-accom-card__type {
+  color: #6d28d9;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.planner-accom-card__price {
+  color: var(--text-s);
+  font-size: 13px;
+}
+
+.planner-accom-card__note {
+  color: var(--text-b);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ─── Phase 23C-4: Real hotel list inside AccomCard ─────────────────────── */
+
+.planner-accom-hotel-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planner-accom-hotel-item {
+  align-items: baseline;
+  background: #fff;
+  border: 1px solid #e9d5ff;
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px;
+}
+
+.planner-accom-hotel-name {
+  color: #5b21b6;
+  font-size: 13px;
+  font-weight: 600;
+  flex: 1 1 100%;
+}
+
+.planner-accom-hotel-area {
+  color: var(--text-s);
+  font-size: 12px;
+}
+
+.planner-accom-hotel-price {
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.planner-accom-hotel-rating {
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+/* ─── Phase 23B: Budget estimate note ───────────────────────────────────── */
+
+.planner-budget__est-note {
+  color: var(--text-s);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ─── Phase 23B: Responsive overrides ───────────────────────────────────── */
+
+@media (max-width: 560px) {
+  .planner-day-footer__row {
+    grid-template-columns: 1fr;
+  }
+
+  .planner-day-meals__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Save Trip action ──────────────────────────────────────────────────────── */
+
+.planner-save-action {
+  align-items: center;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.planner-save-btn {
+  align-items: center;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+  letter-spacing: 0.01em;
+  padding: 9px 20px;
+  transition: opacity 0.15s, background 0.2s;
+}
+
+.planner-save-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.planner-save-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.planner-save-btn--saved {
+  background: linear-gradient(135deg, #059669, #10b981);
+}
+
+.planner-save-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.35);
+  outline: none;
+}
+
+.planner-save-btn__spinner {
+  animation: planner-spin 0.8s linear infinite;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  border-top-color: #fff;
+  display: inline-block;
+  height: 14px;
+  width: 14px;
+}
+
+.planner-save-msg {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.planner-save-msg--ok {
+  color: #059669;
+}
+
+.planner-save-msg--warn {
+  color: #b45309;
+}
+
+.planner-save-msg--error {
+  color: #dc2626;
+}
+
+.planner-save-link {
+  color: #7c3aed;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Phase 23E – My Trips page + Trip Detail page
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Shared status / CTA helpers ──────────────────────────────────────────── */
+
+.mytrips-status {
+  color: var(--text-s);
+  font-size: 15px;
+  margin: 24px 0 0;
+}
+
+.mytrips-status--error {
+  color: #dc2626;
+}
+
+.mytrips-cta-btn {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border-radius: 8px;
+  color: #fff;
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 20px;
+  padding: 10px 22px;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+
+.mytrips-cta-btn:hover {
+  opacity: 0.88;
+}
+
+/* ─── Empty state ──────────────────────────────────────────────────────────── */
+
+.mytrips-empty {
+  margin: 40px 0 0;
+  text-align: center;
+}
+
+.mytrips-empty__icon {
+  font-size: 42px;
+  line-height: 1;
+  margin-bottom: 16px;
+}
+
+.mytrips-empty__title {
+  color: var(--text-h);
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.mytrips-empty__sub {
+  color: var(--text-s);
+  font-size: 14px;
+  margin: 0;
+}
+
+/* ─── Trip grid ────────────────────────────────────────────────────────────── */
+
+.mytrips-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  margin-top: 28px;
+}
+
+/* ─── Trip card ────────────────────────────────────────────────────────────── */
+
+.mytrips-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  transition: box-shadow 0.18s;
+}
+
+.mytrips-card:hover {
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.10);
+}
+
+.mytrips-card__header {
+  align-items: flex-start;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.mytrips-card__title {
+  color: var(--text-h);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.mytrips-card__date {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  font-size: 12px;
+  padding-top: 2px;
+}
+
+.mytrips-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mytrips-card__actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.mytrips-card__error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: 0;
+}
+
+/* ─── Badges ───────────────────────────────────────────────────────────────── */
+
+.mytrips-badge {
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+}
+
+.mytrips-badge--meta {
+  background: #f3f4f6;
+  color: var(--text-s);
+}
+
+.mytrips-badge--budget {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.mytrips-badge--interest {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+/* ─── Card buttons ─────────────────────────────────────────────────────────── */
+
+.mytrips-btn {
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 16px;
+  text-decoration: none;
+  transition: opacity 0.14s, background 0.14s;
+}
+
+.mytrips-btn--view {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border: none;
+  color: #fff;
+  display: inline-block;
+}
+
+.mytrips-btn--view:hover {
+  opacity: 0.88;
+}
+
+.mytrips-btn--delete {
+  background: none;
+  border: 1px solid #fca5a5;
+  color: #dc2626;
+}
+
+.mytrips-btn--delete:hover {
+  background: #fff1f2;
+}
+
+.mytrips-btn--confirm {
+  background: #dc2626;
+  border: none;
+  color: #fff;
+}
+
+.mytrips-btn--confirm:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.mytrips-btn--confirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.mytrips-btn--cancel {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-s);
+}
+
+.mytrips-btn--cancel:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.mytrips-btn--cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* ─── Inline delete confirmation ───────────────────────────────────────────── */
+
+.mytrips-confirm {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mytrips-confirm__text {
+  color: var(--text-h);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Trip Detail page  (td- prefix)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Back link ────────────────────────────────────────────────────────────── */
+
+.td-back-link {
+  color: var(--accent);
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 20px;
+  text-decoration: none;
+  transition: opacity 0.14s;
+}
+
+.td-back-link:hover {
+  opacity: 0.72;
+  text-decoration: underline;
+}
+
+/* ─── Header ───────────────────────────────────────────────────────────────── */
+
+.td-header {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border-radius: 12px;
+  color: #fff;
+  margin-bottom: 28px;
+  padding: 24px 28px;
+}
+
+.td-header .page-eyebrow {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.td-header__dest {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 4px 0 6px;
+}
+
+.td-header__subtitle {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+  margin: 0 0 14px;
+}
+
+.td-header__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.td-header__badges .mytrips-badge--meta {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.td-header__badges .mytrips-badge--budget {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.td-header__badges .mytrips-badge--interest {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.td-header__saved {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  margin: 0;
+}
+
+/* ─── Sections ─────────────────────────────────────────────────────────────── */
+
+.td-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  padding: 20px 24px;
+}
+
+.td-section__title {
+  align-items: center;
+  color: var(--text-h);
+  display: flex;
+  font-size: 16px;
+  font-weight: 700;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.td-section__title-row {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.td-section__title-row .td-section__title {
+  margin-bottom: 0;
+}
+
+.td-section__badge {
+  background: #ede9fe;
+  border-radius: 20px;
+  color: #5b21b6;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+}
+
+.td-section__text {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.td-section--footer {
+  background: #f9fafb;
+}
+
+/* ─── Day cards ────────────────────────────────────────────────────────────── */
+
+.td-day-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.td-day-card__header {
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 12px;
+  padding: 12px 16px;
+  text-align: left;
+  transition: background 0.14s;
+  width: 100%;
+}
+
+.td-day-card__header:hover {
+  background: var(--accent-bg);
+}
+
+.td-day-card--open .td-day-card__header {
+  background: #f5f3ff;
+  border-bottom: 1px solid var(--border);
+}
+
+.td-day-card__num {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border-radius: 20px;
+  color: #fff;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+}
+
+.td-day-card__title {
+  color: var(--text-h);
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.td-day-card__chevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+.td-day-card__body {
+  padding: 16px;
+}
+
+/* ─── Time of day blocks ───────────────────────────────────────────────────── */
+
+.td-tod {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 16px;
+}
+
+@media (max-width: 680px) {
+  .td-tod {
+    grid-template-columns: 1fr;
+  }
+}
+
+.td-tod__block {
+  background: #fafafa;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.td-tod__label {
+  color: var(--text-s);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.td-tod__text {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ─── Day footer ───────────────────────────────────────────────────────────── */
+
+.td-day-footer {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.td-day-footer__row {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 560px) {
+  .td-day-footer__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.td-day-footer__cell {
+  align-items: flex-start;
+  display: flex;
+  gap: 8px;
+}
+
+.td-day-footer__icon {
+  flex-shrink: 0;
+  font-size: 16px;
+  margin-top: 1px;
+}
+
+.td-day-footer__label {
+  color: var(--text-s);
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.td-day-footer__val {
+  color: var(--text-h);
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.td-day-meals {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.td-day-meals__grid {
+  color: var(--text);
+  display: grid;
+  font-size: 13px;
+  gap: 4px;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 6px;
+}
+
+@media (max-width: 560px) {
+  .td-day-meals__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.td-day-tip {
+  border-top: 1px solid var(--border);
+  color: var(--text-s);
+  display: flex;
+  font-size: 13px;
+  gap: 8px;
+  line-height: 1.5;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+/* ─── Budget breakdown ─────────────────────────────────────────────────────── */
+
+.td-budget__total {
+  color: var(--text-h);
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+
+.td-budget__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.td-budget-item {
+  margin-bottom: 14px;
+}
+
+.td-budget-row {
+  align-items: center;
+  display: flex;
+  font-size: 13px;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.td-budget-icon {
+  font-size: 15px;
+  width: 20px;
+}
+
+.td-budget-cat {
+  color: var(--text-h);
+  flex: 1;
+  font-weight: 500;
+}
+
+.td-budget-amount {
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.td-budget-pct {
+  color: var(--text-muted);
+  font-size: 12px;
+  width: 36px;
+  text-align: right;
+}
+
+.td-budget-track {
+  background: #f3f4f6;
+  border-radius: 4px;
+  height: 6px;
+  overflow: hidden;
+}
+
+.td-budget-fill {
+  background: linear-gradient(90deg, #7c3aed, #a855f7);
+  border-radius: 4px;
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.td-budget-note {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+/* ─── Transport ────────────────────────────────────────────────────────────── */
+
+.td-transport {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 640px) {
+  .td-transport {
+    grid-template-columns: 1fr;
+  }
+}
+
+.td-transport__item {
+  background: #fafafa;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+
+.td-transport__item strong {
+  color: var(--text-h);
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.td-transport__item p {
+  color: var(--text);
+  margin: 0;
+}
+
+/* ─── Tip lists ────────────────────────────────────────────────────────────── */
+
+.td-tip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.td-tip-list li {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.td-tip-list--safety li {
+  color: #92400e;
+}
+
+/* ─── Footer ───────────────────────────────────────────────────────────────── */
+
+.td-footer-note {
+  color: var(--text-h);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 8px;
+}
+
+.td-footer-generated {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.td-page-bottom {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Phase 23F – Export & Share Trip  (export-bar / export-btn / export-fallback)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Export bar container ──────────────────────────────────────────────────── */
+
+.export-bar {
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+}
+
+/* In AiPlanner the bar sits inside the AI bubble; in TripDetail it's standalone */
+.td-section + .export-bar,
+.td-section--footer + .export-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.export-bar--empty {
+  background: #fafafa;
+}
+
+.export-bar__label {
+  color: var(--text-s);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ─── Button group ──────────────────────────────────────────────────────────── */
+
+.export-btn-group {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ─── Individual export buttons ─────────────────────────────────────────────── */
+
+.export-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text-h);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+  white-space: nowrap;
+}
+
+.export-btn:hover:not(:disabled) {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.export-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.export-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
+  outline: none;
+}
+
+/* Copy button states */
+.export-btn--copy {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.export-btn--copy:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.export-btn--ok {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+.export-btn--err {
+  background: #fff1f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+/* Share placeholder — subdued styling */
+.export-btn--share {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+/* ─── Empty state message ───────────────────────────────────────────────────── */
+
+.export-empty-msg {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+/* ─── Clipboard fallback textarea ───────────────────────────────────────────── */
+
+.export-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.export-fallback__label {
+  color: var(--text-s);
+  font-size: 13px;
+  margin: 0;
+}
+
+.export-fallback__area {
+  background: #f9fafb;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-h);
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 10px 12px;
+  resize: vertical;
+  width: 100%;
+}
+
+.export-fallback__area:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.export-fallback__close {
+  align-self: flex-start;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-s);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 12px;
+  transition: background 0.13s;
+}
+
+.export-fallback__close:hover {
+  background: #f3f4f6;
+}
+
+/* ── Trip Cost Estimator (AI Planner form panel) ─────────────────────────── */
+
+.cost-estimator {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-top: 16px;
+  padding: 16px 18px;
+}
+
+.cost-estimator__header {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cost-estimator__header-icon {
+  flex-shrink: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.cost-estimator__title {
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.cost-estimator__meta {
+  color: var(--text);
+  font-size: 12px;
+  margin: 2px 0 0;
+}
+
+.cost-estimator__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.cost-estimator__item {
+  display: grid;
+  gap: 4px;
+}
+
+.cost-estimator__row {
+  align-items: center;
+  display: flex;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.cost-estimator__item-icon {
+  flex-shrink: 0;
+  font-size: 13px;
+  width: 18px;
+}
+
+.cost-estimator__item-label {
+  color: var(--text-h);
+  flex: 1;
+  font-weight: 500;
+}
+
+.cost-estimator__item-amount {
+  color: var(--text-h);
+  font-weight: 600;
+  text-align: right;
+}
+
+.cost-estimator__item-pct {
+  color: var(--text-s);
+  font-size: 11px;
+  min-width: 30px;
+  text-align: right;
+}
+
+.cost-estimator__bar-track {
+  background: #e2e8f0;
+  border-radius: 3px;
+  height: 5px;
+  overflow: hidden;
+}
+
+.cost-estimator__bar-fill {
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  border-radius: 3px;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.cost-estimator__totals {
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-top: 12px;
+}
+
+.cost-estimator__total-line,
+.cost-estimator__avg-line {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.cost-estimator__total-label {
+  color: var(--text-h);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cost-estimator__total-amount {
+  color: var(--text-h);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cost-estimator__avg-label,
+.cost-estimator__avg-amount {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.cost-estimator__disclaimer {
+  color: var(--text-s);
+  font-size: 11px;
+  font-style: italic;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* ── Country Daily Cost Card ─────────────────────────────────────────────── */
+
+.country-cost-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 16px;
+  padding: 16px 20px;
+}
+
+.country-cost-card__heading {
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.country-cost-card__tiers {
+  display: flex;
+  gap: 8px;
+}
+
+.country-cost-card__tier {
+  align-items: flex-start;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+}
+
+.country-cost-card__tier--mid {
+  background: var(--accent-bg);
+  border-color: #bfdbfe;
+}
+
+.country-cost-card__tier--lux {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+}
+
+.country-cost-card__tier-label {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.country-cost-card__tier-range {
+  color: var(--text-h);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.country-cost-card__tier-unit {
+  color: var(--text-s);
+  font-size: 11px;
+}
+
+.country-cost-card__note {
+  color: var(--text-s);
+  font-size: 11px;
+  font-style: italic;
+  margin: 10px 0 0;
+}
+
+@media (max-width: 480px) {
+  .country-cost-card__tiers {
+    flex-direction: column;
+  }
+}
+
+/* ── Weather Overview section ────────────────────────────────────────────── */
+
+.weather-overview {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 24px;
+  padding: 20px 24px;
+}
+
+.weather-overview__heading {
+  color: var(--text-h);
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.weather-overview__location {
+  color: var(--text);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.weather-overview__notice {
+  color: var(--text);
+  font-size: 14px;
+  margin: 0;
+}
+
+.weather-overview__card {
+  align-items: center;
+  background: var(--accent-bg);
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.weather-overview__emoji {
+  flex-shrink: 0;
+  font-size: 36px;
+  line-height: 1;
+}
+
+.weather-overview__primary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.weather-overview__temp {
+  color: var(--text-h);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.weather-overview__condition {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.weather-overview__meta {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.weather-overview__meta-item {
+  align-items: center;
+  color: var(--text);
+  display: flex;
+  font-size: 13px;
+  gap: 4px;
+}
+
+.weather-overview__summary {
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 12px;
+  padding: 10px 16px;
+}
+
+.weather-overview__summary--good {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.weather-overview__summary--rain {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+}
+
+.weather-overview__summary--hot {
+  background: #fefce8;
+  border: 1px solid #fde047;
+  color: #a16207;
+}
+
+.weather-overview__summary--cold {
+  background: #faf5ff;
+  border: 1px solid #e9d5ff;
+  color: #7e22ce;
+}
+
+@media (max-width: 480px) {
+  .weather-overview__meta {
+    margin-left: 0;
+  }
+}
+
+/* ─── Responsive ────────────────────────────────────────────────────────────── */
+
+@media (max-width: 520px) {
+  .export-btn-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .export-btn {
+    text-align: center;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Phase 28 – Extra-small screen fixes (≤ 400 px, e.g. iPhone SE / 390 px)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 400px) {
+  /* ── Layout ─────────────────────────────────────────────────────────── */
+  .app-main {
+    padding: 24px 12px;
+  }
+
+  .page-card {
+    padding: 28px 16px;
+    border-radius: 6px;
+  }
+
+  /* ── Navbar ──────────────────────────────────────────────────────────── */
+  .navbar {
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .navbar__brand {
+    font-size: 16px;
+  }
+
+  .navbar__link {
+    font-size: 13px;
+    padding: 7px 8px;
+  }
+
+  .navbar__user-email {
+    max-width: 120px;
+  }
+
+  .navbar__logout {
+    font-size: 13px;
+    padding: 5px 10px;
+  }
+
+  /* ── Typography ──────────────────────────────────────────────────────── */
+  .page-description {
+    font-size: 15px;
+  }
+
+  /* ── Prevent long words from causing horizontal scroll ───────────────── */
+  .page-card,
+  .mytrips-card,
+  .country-detail,
+  .attraction-detail,
+  .planner-response-body {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* ── Trip detail ─────────────────────────────────────────────────────── */
+  .td-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* ── Admin stats ─────────────────────────────────────────────────────── */
+  .admin-stats {
+    grid-template-columns: 1fr;
+  }
 }

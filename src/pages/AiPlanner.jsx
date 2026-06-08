@@ -1,42 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { generateItinerary } from '../services/plannerService'
-import { lookupCountry } from '../data/countriesDataset'
+import { matchDestination } from '../utils/destinationMatcher'
+import { fetchPlannerDataForCountry } from '../services/aiPlannerDataService'
+import { saveTrip } from '../services/savedTripsService'
+import { useAuth } from '../context/AuthContext'
+import TripExportActions from '../components/TripExportActions'
+import CostEstimator from '../components/CostEstimator'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const ACTIVITY_OPTIONS = [
-  { id: 'culture',    label: 'Culture & History' },
-  { id: 'nature',     label: 'Nature & Wildlife' },
-  { id: 'food',       label: 'Food & Cuisine' },
-  { id: 'adventure',  label: 'Adventure Sports' },
-  { id: 'beach',      label: 'Beach & Coast' },
-  { id: 'shopping',   label: 'Shopping' },
-  { id: 'art',        label: 'Art & Architecture' },
-  { id: 'wellness',   label: 'Wellness & Spa' },
+const INTEREST_IDS = [
+  'food', 'culture', 'nature', 'shopping',
+  'museums', 'nightlife', 'family', 'adventure', 'photography',
 ]
 
 const INITIAL_FORM = {
   destination:   '',
   days:          5,
-  budget:        1000,
+  budget:        '',
   currency:      'USD',
-  travelStyle:   'solo',
-  pace:          'balanced',
-  activities:    [],
+  travelStyle:   'balanced',
+  transport:     'mixed',
+  interests:     [],
   avoid:         '',
   accommodation: 'mid',
   startingCity:  '',
   startDate:     '',
   freePrompt:    '',
 }
-
-const EXAMPLE_PROMPTS = [
-  'Plan a 5-day cultural trip to Japan, $2000 budget, no seafood.',
-  '7 days in Italy for a couple — mix of art, food & countryside.',
-  '10 days exploring Southeast Asia, backpacker budget, love adventure.',
-  'Family trip to Thailand for 2 weeks, kid-friendly activities only.',
-]
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -59,46 +52,27 @@ function UserMessage({ text }) {
   )
 }
 
-// ─── AI response renderers ────────────────────────────────────────────────────
+// ─── Result display components ────────────────────────────────────────────────
 
-function ScheduleTimeline({ schedule }) {
+function TripSummary({ data }) {
+  const { t } = useTranslation()
   return (
-    <ol className="planner-timeline">
-      {schedule.map((item, i) => (
-        <li key={i} className={`planner-timeline__item planner-tl--${item.type}`}>
-          <span className="planner-timeline__time">{item.time}</span>
-          <span className="planner-timeline__icon" aria-hidden="true">{item.icon}</span>
-          <div className="planner-timeline__body">
-            <span className="planner-timeline__activity">{item.activity}</span>
-            {item.duration && item.duration !== '—' && (
-              <span className="planner-timeline__meta">{item.duration}</span>
-            )}
-            {item.cost && (
-              <span className="planner-timeline__cost">{item.cost}</span>
-            )}
-            {(item.note || item.tip) && (
-              <p className="planner-timeline__note">
-                {item.tip ? `💡 ${item.tip}` : `ℹ️ ${item.note}`}
-              </p>
-            )}
-          </div>
-        </li>
+    <div className="planner-trip-badges">
+      <span className="planner-trip-badge planner-trip-badge--meta">{data.days} days</span>
+      <span className="planner-trip-badge planner-trip-badge--meta">{t(`planner.style.${data.travelStyle}`, data.travelStyle)}</span>
+      <span className="planner-trip-badge planner-trip-badge--budget">{data.budget}</span>
+      <span className="planner-trip-badge planner-trip-badge--transport">{t(`planner.transportOpt.${data.transport}`, data.transport)}</span>
+      {(data.interests ?? []).map((id) => (
+        <span key={id} className="planner-trip-badge planner-trip-badge--interest">
+          {t(`planner.interest.${id}`, id)}
+        </span>
       ))}
-    </ol>
+    </div>
   )
 }
 
-function DayCard({ day, index, isOpen, onToggle }) {
-  const typeColors = {
-    food: 'var(--planner-food)',
-    nature: 'var(--planner-nature)',
-    culture: 'var(--planner-culture)',
-    adventure: 'var(--planner-adventure)',
-    leisure: 'var(--planner-leisure)',
-    transport: 'var(--planner-transport)',
-    accommodation: 'var(--planner-accom)',
-  }
-
+function DayCard({ day, isOpen, onToggle }) {
+  const { t } = useTranslation()
   return (
     <div className={`planner-day-card${isOpen ? ' planner-day-card--open' : ''}`}>
       <button
@@ -107,9 +81,8 @@ function DayCard({ day, index, isOpen, onToggle }) {
         onClick={onToggle}
         aria-expanded={isOpen}
       >
-        <span className="planner-day-card__num">Day {day.dayNumber}</span>
+        <span className="planner-day-card__num">{t('planner.day', { n: day.dayNumber })}</span>
         <span className="planner-day-card__title">{day.title}</span>
-        <span className="planner-day-card__theme">{day.theme}</span>
         <span className="planner-day-card__chevron" aria-hidden="true">
           {isOpen ? '▲' : '▼'}
         </span>
@@ -117,29 +90,62 @@ function DayCard({ day, index, isOpen, onToggle }) {
 
       {isOpen && (
         <div className="planner-day-card__body">
-          <ScheduleTimeline schedule={day.schedule} />
+          <div className="planner-tod">
+            <div className="planner-tod__block">
+              <div className="planner-tod__label">
+                <span aria-hidden="true">🌅</span> {t('planner.morning')}
+              </div>
+              <p className="planner-tod__text">{day.morning}</p>
+            </div>
+            <div className="planner-tod__block">
+              <div className="planner-tod__label">
+                <span aria-hidden="true">☀️</span> {t('planner.afternoon')}
+              </div>
+              <p className="planner-tod__text">{day.afternoon}</p>
+            </div>
+            <div className="planner-tod__block">
+              <div className="planner-tod__label">
+                <span aria-hidden="true">🌙</span> {t('planner.evening')}
+              </div>
+              <p className="planner-tod__text">{day.evening}</p>
+            </div>
+          </div>
 
-          <div className="planner-day-meta">
-            <div className="planner-day-meta__row">
-              <span className="planner-day-meta__label">🏨 Overnight</span>
-              <span>{day.overnight}</span>
+          <div className="planner-day-footer">
+            <div className="planner-day-footer__row">
+              <div className="planner-day-footer__cell">
+                <span className="planner-day-footer__icon" aria-hidden="true">🚌</span>
+                <div>
+                  <span className="planner-day-footer__label">{t('planner.transportDay')}</span>
+                  <span className="planner-day-footer__val">{day.transport}</span>
+                </div>
+              </div>
+              {day.estimatedCost && (
+                <div className="planner-day-footer__cell">
+                  <span className="planner-day-footer__icon" aria-hidden="true">💰</span>
+                  <div>
+                    <span className="planner-day-footer__label">{t('planner.estCost')}</span>
+                    <span className="planner-day-footer__val">{day.estimatedCost}</span>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="planner-day-meta__row">
-              <span className="planner-day-meta__label">🚌 Transport</span>
-              <span>{day.transport}</span>
+
+            <div className="planner-day-meals">
+              <span className="planner-day-footer__label">🍽️ {t('planner.meals')}</span>
+              <div className="planner-day-meals__grid">
+                <span><strong>{t('planner.mealB')}:</strong> {day.meals?.breakfast ?? '—'}</span>
+                <span><strong>{t('planner.mealL')}:</strong> {day.meals?.lunch ?? '—'}</span>
+                <span><strong>{t('planner.mealD')}:</strong> {day.meals?.dinner ?? '—'}</span>
+              </div>
             </div>
-            <div className="planner-day-meta__row">
-              <span className="planner-day-meta__label">📝 Note</span>
-              <span>{day.estimatedDay}</span>
-            </div>
-            <div className="planner-day-meta__meals">
-              <span className="planner-day-meta__label">🍽️ Meals</span>
-              <ul>
-                <li><strong>Breakfast:</strong> {day.meals.breakfast}</li>
-                <li><strong>Lunch:</strong> {day.meals.lunch}</li>
-                <li><strong>Dinner:</strong> {day.meals.dinner}</li>
-              </ul>
-            </div>
+
+            {day.tips && (
+              <div className="planner-day-tip">
+                <span aria-hidden="true">💡</span>
+                <span>{day.tips}</span>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -147,11 +153,14 @@ function DayCard({ day, index, isOpen, onToggle }) {
   )
 }
 
-function BudgetBreakdown({ breakdown, total }) {
+function BudgetBreakdown({ breakdown, total, isEstimate }) {
+  const { t } = useTranslation()
   return (
     <div className="planner-budget">
       <div className="planner-budget__total">
-        Total budget: <strong>{total}</strong>
+        {isEstimate ? t('planner.estTotal') : t('planner.totalBudget')}
+        {' '}<strong>{total}</strong>
+        {isEstimate && <span className="planner-budget__est-note"> {t('planner.budgetAdjust')}</span>}
       </div>
       <ul className="planner-budget__list">
         {breakdown.map((item) => (
@@ -163,10 +172,7 @@ function BudgetBreakdown({ breakdown, total }) {
               <span className="planner-budget__pct">{item.percentage}%</span>
             </div>
             <div className="planner-budget__bar-track">
-              <div
-                className="planner-budget__bar-fill"
-                style={{ width: `${item.percentage}%` }}
-              />
+              <div className="planner-budget__bar-fill" style={{ width: `${item.percentage}%` }} />
             </div>
             <p className="planner-budget__note">{item.note}</p>
           </li>
@@ -176,122 +182,116 @@ function BudgetBreakdown({ breakdown, total }) {
   )
 }
 
-function HotelCard({ hotel }) {
-  const stars = Math.round(hotel.rating)
+function AccomCard({ data }) {
+  const { t } = useTranslation()
+  const hasRealHotels = data.realHotels?.length > 0
+  const styleLabel = t(`planner.style.${data.travelStyle}`, data.travelStyle)
+
   return (
-    <div className="planner-hotel-card">
-      <div className="planner-hotel-card__top">
-        <span className="planner-hotel-card__name">{hotel.name}</span>
-        <span className="planner-hotel-card__price">{hotel.priceRange}</span>
+    <div className="planner-accom-card">
+      <div className="planner-accom-card__row">
+        <span className="planner-accom-card__type">{data.accommodation}</span>
+        <span className="planner-accom-card__price">{data.accommodationPriceRange}{t('planner.nightTypical')}</span>
       </div>
-      <div className="planner-hotel-card__meta">
-        <span className="planner-hotel-card__area">📍 {hotel.area}</span>
-        <span className="planner-hotel-card__type">{hotel.type}</span>
-      </div>
-      <div className="planner-hotel-card__stars" aria-label={`${hotel.rating} out of 5`}>
-        {'★'.repeat(stars)}{'☆'.repeat(5 - stars)}
-        <span className="planner-hotel-card__rating">{hotel.rating.toFixed(1)}</span>
-      </div>
-      <p className="planner-hotel-card__desc">{hotel.description}</p>
-      <p className="planner-hotel-card__best">
-        <strong>Best for:</strong> {hotel.bestFor}
-      </p>
+      {hasRealHotels ? (
+        <>
+          <p className="planner-accom-card__note">
+            {t('planner.accomIntro', { dest: data.destination })}
+          </p>
+          <ul className="planner-accom-hotel-list">
+            {data.realHotels.map((h) => (
+              <li key={h.id} className="planner-accom-hotel-item">
+                <span className="planner-accom-hotel-name">{h.name}</span>
+                {h.area       && <span className="planner-accom-hotel-area">{h.area}</span>}
+                {h.priceRange && <span className="planner-accom-hotel-price">{h.priceRange}/night</span>}
+                {h.rating != null && <span className="planner-accom-hotel-rating">★ {h.rating}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="planner-accom-card__note">
+          {t('planner.accomNote', { style: styleLabel })}
+        </p>
+      )}
     </div>
   )
 }
 
-function AiItinerary({ data }) {
+function AiItinerary({ data, onSave, saveStatus }) {
+  const { t } = useTranslation()
   const [openDays, setOpenDays] = useState(() => {
-    // Open the first day by default
     const s = {}
     if (data.itinerary?.length) s[0] = true
     return s
   })
 
-  function toggleDay(i) {
-    setOpenDays((prev) => ({ ...prev, [i]: !prev[i] }))
-  }
-
+  function toggleDay(i) { setOpenDays((prev) => ({ ...prev, [i]: !prev[i] })) }
   function expandAll() {
     const all = {}
     data.itinerary.forEach((_, i) => { all[i] = true })
     setOpenDays(all)
   }
-
-  function collapseAll() {
-    setOpenDays({})
-  }
+  function collapseAll() { setOpenDays({}) }
 
   return (
     <div className="planner-message planner-message--ai">
       <div className="planner-message__avatar" aria-hidden="true">✦</div>
       <div className="planner-message__bubble planner-message__bubble--ai">
 
-        {/* Header */}
         <div className="planner-response-header">
           <div className="planner-response-header__title">
             <span className="planner-response-header__dest">{data.destination}</span>
-            <span className="planner-response-header__badge">{data.days} days</span>
-            <span className="planner-response-header__badge">{data.travelStyle}</span>
-            <span className="planner-response-header__badge">{data.pace} pace</span>
+            {data.source === 'openai' && (
+              <span className="planner-ai-badge" title="Generated by OpenAI">{t('planner.aiBadge')}</span>
+            )}
           </div>
-          <ul className="planner-highlights">
-            {data.highlights.map((h, i) => (
-              <li key={i}>✦ {h}</li>
-            ))}
-          </ul>
+          <TripSummary data={data} />
         </div>
 
-        {/* Summary */}
+        {data.aiError && (
+          <p className="planner-ai-fallback-note" role="alert">{t('planner.aiFallback')}</p>
+        )}
+        {data.dataNote && (
+          <p className="planner-data-note">{data.dataNote}</p>
+        )}
+        {data.restrictionsNote && (
+          <p className="planner-restrictions-note">{data.restrictionsNote}</p>
+        )}
+
         <section className="planner-section">
-          <h3 className="planner-section__title">Trip Overview</h3>
+          <h3 className="planner-section__title">{t('planner.overview')}</h3>
           <p className="planner-section__text">{data.summary}</p>
         </section>
 
-        {/* Day-by-day itinerary */}
         <section className="planner-section">
           <div className="planner-section__title-row">
-            <h3 className="planner-section__title">Day-by-Day Itinerary</h3>
+            <h3 className="planner-section__title">
+              {t('planner.itinerary')}
+              <span className="planner-response-header__badge">{data.days} days</span>
+            </h3>
             <div className="planner-expand-btns">
-              <button type="button" className="planner-expand-btn" onClick={expandAll}>
-                Expand all
-              </button>
-              <button type="button" className="planner-expand-btn" onClick={collapseAll}>
-                Collapse all
-              </button>
+              <button type="button" className="planner-expand-btn" onClick={expandAll}>{t('planner.expandAll')}</button>
+              <button type="button" className="planner-expand-btn" onClick={collapseAll}>{t('planner.collapseAll')}</button>
             </div>
           </div>
           {data.itinerary.map((day, i) => (
-            <DayCard
-              key={i}
-              day={day}
-              index={i}
-              isOpen={!!openDays[i]}
-              onToggle={() => toggleDay(i)}
-            />
+            <DayCard key={i} day={day} isOpen={!!openDays[i]} onToggle={() => toggleDay(i)} />
           ))}
         </section>
 
-        {/* Budget breakdown */}
         <section className="planner-section">
-          <h3 className="planner-section__title">Estimated Budget Breakdown</h3>
-          <BudgetBreakdown breakdown={data.budgetBreakdown} total={data.budget} />
+          <h3 className="planner-section__title">{t('planner.budgetBreakdown')}</h3>
+          <BudgetBreakdown breakdown={data.budgetBreakdown} total={data.budget} isEstimate={!data.hasBudget} />
         </section>
 
-        {/* Hotels */}
         <section className="planner-section">
-          <h3 className="planner-section__title">Recommended Accommodation</h3>
-          <p className="planner-section__subtitle">Based on your preference: {data.accommodation}</p>
-          <div className="planner-hotels">
-            {data.hotels.map((h, i) => (
-              <HotelCard key={i} hotel={h} />
-            ))}
-          </div>
+          <h3 className="planner-section__title">{t('planner.recommendedStay')}</h3>
+          <AccomCard data={data} />
         </section>
 
-        {/* Food */}
         <section className="planner-section">
-          <h3 className="planner-section__title">Food & Dining Tips</h3>
+          <h3 className="planner-section__title">{t('planner.foodTips')}</h3>
           <ul className="planner-tip-list">
             {data.foodHighlights.map((tip, i) => (
               <li key={i}><span aria-hidden="true">🍜</span> {tip}</li>
@@ -299,32 +299,30 @@ function AiItinerary({ data }) {
           </ul>
         </section>
 
-        {/* Transport */}
         <section className="planner-section">
-          <h3 className="planner-section__title">Getting Around</h3>
+          <h3 className="planner-section__title">{t('planner.gettingAround')}</h3>
           <div className="planner-transport">
             <div className="planner-transport__item">
-              <strong>✈️ Airport arrival</strong>
+              <strong>✈️ {t('planner.airport')}</strong>
               <p>{data.transportInfo.fromAirport}</p>
             </div>
             <div className="planner-transport__item">
-              <strong>🚌 Within the city</strong>
+              <strong>🚌 {t('planner.withinCity')}</strong>
               <p>{data.transportInfo.withinCity}</p>
             </div>
             <div className="planner-transport__item">
-              <strong>🗺️ Day trips</strong>
+              <strong>🗺️ {t('planner.dayTrips')}</strong>
               <p>{data.transportInfo.dayTrips}</p>
             </div>
             <div className="planner-transport__item">
-              <strong>💳 Money tip</strong>
+              <strong>💳 {t('planner.moneyTip')}</strong>
               <p>{data.transportInfo.moneyTip}</p>
             </div>
           </div>
         </section>
 
-        {/* Safety */}
         <section className="planner-section">
-          <h3 className="planner-section__title">Safety Notes</h3>
+          <h3 className="planner-section__title">{t('planner.safetyNotes')}</h3>
           <ul className="planner-tip-list planner-tip-list--safety">
             {data.safetyNotes.map((note, i) => (
               <li key={i}><span aria-hidden="true">⚠️</span> {note}</li>
@@ -332,42 +330,128 @@ function AiItinerary({ data }) {
           </ul>
         </section>
 
-        {/* Best time note */}
         <section className="planner-section planner-section--footer">
           <p className="planner-section__note">
-            <strong>📅 Best time to visit:</strong> {data.bestTimeNote}
+            <strong>📅 {t('planner.bestTime')}</strong> {data.bestTimeNote}
           </p>
           <p className="planner-section__generated">
-            Generated: {data.generatedAt} · This is a sample itinerary.
-            For a personalised, real-time AI plan, connect a backend API key.
+            Generated: {data.generatedAt}
+            {data.source === 'openai' ? ` ${t('planner.generatedByAI')}` : ` ${t('planner.sampleItinerary')}`}
           </p>
+          <p className="planner-ai-disclaimer">{t('planner.disclaimer')}</p>
         </section>
+
+        {onSave && (
+          <div className="planner-save-action">
+            <button
+              type="button"
+              className={`planner-save-btn${saveStatus === 'saved' ? ' planner-save-btn--saved' : ''}`}
+              onClick={onSave}
+              disabled={saveStatus === 'saving' || saveStatus === 'saved'}
+            >
+              {saveStatus === 'saving' && <span className="planner-save-btn__spinner" aria-hidden="true" />}
+              {saveStatus === 'saving' ? t('planner.saving') :
+               saveStatus === 'saved'  ? t('planner.saved') :
+               t('planner.saveTrip')}
+            </button>
+
+            {saveStatus === 'unauthenticated' && (
+              <p className="planner-save-msg planner-save-msg--warn">
+                {t('planner.signInToSavePre')}{' '}
+                <Link to="/login" className="planner-save-link">{t('planner.signIn')}</Link>
+                {' '}{t('planner.signInToSavePost')}
+              </p>
+            )}
+            {saveStatus === 'saved' && (
+              <p className="planner-save-msg planner-save-msg--ok">{t('planner.savedOk')}</p>
+            )}
+            {saveStatus === 'error' && (
+              <p className="planner-save-msg planner-save-msg--error">{t('planner.saveFailed')}</p>
+            )}
+          </div>
+        )}
+
+        <TripExportActions tripData={data} />
 
       </div>
     </div>
   )
 }
 
+// ─── Planner data status ──────────────────────────────────────────────────────
+
+function PlannerDataStatus({ loading, data, displayName }) {
+  const { t } = useTranslation()
+
+  if (loading) {
+    return (
+      <p className="planner-data-status planner-data-status--loading" aria-live="polite">
+        {t('planner.loadingData')}
+      </p>
+    )
+  }
+
+  if (!data) return null
+
+  const { attractions, regions, hotels, warnings, error } = data
+
+  if (error) {
+    return (
+      <p className="planner-data-status planner-data-status--warn" role="alert">
+        {t('planner.dataError')}
+      </p>
+    )
+  }
+
+  const hasData = attractions.length > 0 || regions.length > 0 || hotels.length > 0
+
+  if (!hasData) {
+    return (
+      <p className="planner-data-status planner-data-status--empty" aria-live="polite">
+        {t('planner.noData')}
+      </p>
+    )
+  }
+
+  const parts = []
+  if (attractions.length) parts.push(`${attractions.length} attraction${attractions.length !== 1 ? 's' : ''}`)
+  if (regions.length)     parts.push(`${regions.length} region${regions.length !== 1 ? 's' : ''}`)
+  if (hotels.length)      parts.push(`${hotels.length} hotel${hotels.length !== 1 ? 's' : ''}`)
+
+  return (
+    <>
+      <p className="planner-data-status planner-data-status--loaded" aria-live="polite">
+        Loaded {parts.join(', ')} for {displayName}.
+      </p>
+      {warnings.length > 0 && (
+        <p className="planner-data-status planner-data-status--warn">
+          {warnings.join(' · ')}
+        </p>
+      )}
+    </>
+  )
+}
+
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyChat({ onPrompt }) {
+  const { t } = useTranslation()
+  const examples = [
+    t('planner.example1'),
+    t('planner.example2'),
+    t('planner.example3'),
+    t('planner.example4'),
+  ]
+
   return (
     <div className="planner-empty">
       <div className="planner-empty__icon" aria-hidden="true">✦</div>
-      <h2 className="planner-empty__title">Your AI travel planner</h2>
-      <p className="planner-empty__sub">
-        Fill in the form and click <strong>Plan My Trip</strong> to generate a
-        detailed, day-by-day itinerary instantly.
-      </p>
+      <h2 className="planner-empty__title">{t('planner.emptyTitle')}</h2>
+      <p className="planner-empty__sub">{t('planner.emptySub')}</p>
       <div className="planner-empty__examples">
-        <p className="planner-empty__examples-label">Try an example:</p>
-        {EXAMPLE_PROMPTS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            className="planner-example-btn"
-            onClick={() => onPrompt(p)}
-          >
+        <p className="planner-empty__examples-label">{t('planner.emptyExamplesLabel')}</p>
+        {examples.map((p) => (
+          <button key={p} type="button" className="planner-example-btn" onClick={() => onPrompt(p)}>
             {p}
           </button>
         ))}
@@ -376,7 +460,7 @@ function EmptyChat({ onPrompt }) {
   )
 }
 
-// ─── Form field helpers ───────────────────────────────────────────────────────
+// ─── Form field helper ────────────────────────────────────────────────────────
 
 function Field({ label, hint, children }) {
   return (
@@ -394,63 +478,122 @@ function Field({ label, hint, children }) {
 
 export default function AiPlanner() {
   const [searchParams] = useSearchParams()
+  const { user } = useAuth()
+  const { t } = useTranslation()
+
   const [form, setForm] = useState(() => {
     const dest = searchParams.get('destination') ?? ''
     if (!dest) return INITIAL_FORM
-    // Resolve proper country name from dataset (e.g. "taiwan" → "Taiwan (China)")
-    // falling back to simple capitalisation for unknown slugs.
-    const fallback = dest
-      .replaceAll('-', ' ')
-      .replace(/\b\w/g, (l) => l.toUpperCase())
-    const destination = lookupCountry(dest)?.name ?? fallback
-    return { ...INITIAL_FORM, destination, budget: '' }
+    const m = matchDestination(dest, [])
+    const destination = m.matched
+      ? m.displayName
+      : dest.replaceAll('-', ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+    return { ...INITIAL_FORM, destination }
   })
-  const [messages, setMessages] = useState([]) // { type: 'user'|'ai'|'error', text?, data? }
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [error, setError] = useState('')
+
+  const [destMatch, setDestMatch] = useState(() => {
+    const dest = searchParams.get('destination') ?? ''
+    if (!dest) return null
+    return matchDestination(dest, [])
+  })
+
+  const [messages, setMessages]               = useState([])
+  const [isGenerating, setIsGenerating]       = useState(false)
+  const [error, setError]                     = useState('')
+  const [saveStatus, setSaveStatus]           = useState(null)
+  const [plannerData, setPlannerData]         = useState(null)
+  const [plannerDataLoading, setPlannerDataLoading] = useState(false)
 
   const chatEndRef = useRef(null)
 
-  // Scroll to bottom of chat after new message appears
   useEffect(() => {
     if (messages.length > 0 || isGenerating) {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     }
   }, [messages, isGenerating])
 
+  useEffect(() => {
+    const slug    = destMatch?.matched ? (destMatch.slug ?? null) : null
+    const country = destMatch?.matched ? destMatch.country : null
+
+    if (!slug || !country) {
+      setPlannerData(null)
+      setPlannerDataLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setPlannerDataLoading(true)
+    setPlannerData(null)
+
+    fetchPlannerDataForCountry(country).then((result) => {
+      if (!cancelled) {
+        setPlannerData(result)
+        setPlannerDataLoading(false)
+      }
+    })
+
+    return () => { cancelled = true }
+  }, [destMatch?.slug, destMatch?.matched]) // eslint-disable-line react-hooks/exhaustive-deps
+
   function setField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  function toggleActivity(id) {
+  function toggleInterest(id) {
     setForm((prev) => ({
       ...prev,
-      activities: prev.activities.includes(id)
-        ? prev.activities.filter((a) => a !== id)
-        : [...prev.activities, id],
+      interests: prev.interests.includes(id)
+        ? prev.interests.filter((a) => a !== id)
+        : [...prev.interests, id],
     }))
   }
 
   function applyExamplePrompt(prompt) {
     setField('freePrompt', prompt)
-    // Try to extract destination from prompt
     const match = prompt.match(/(?:to|in)\s+([A-Z][a-zA-Z\s]+?)(?:,|for|$)/i)
-    if (match) setField('destination', match[1].trim())
+    if (match) {
+      const dest = match[1].trim()
+      setField('destination', dest)
+      setDestMatch(matchDestination(dest, []))
+    }
+  }
+
+  async function handleSaveTrip(itineraryData) {
+    if (!user) { setSaveStatus('unauthenticated'); return }
+    setSaveStatus('saving')
+    try {
+      await saveTrip(user.id, form, destMatch, itineraryData)
+      setSaveStatus('saved')
+    } catch (err) {
+      console.error('Save trip failed:', err)
+      setSaveStatus('error')
+    }
+  }
+
+  function validate(f) {
+    if (!f.destination.trim()) return 'planner.validationNoDestination'
+    const days = parseInt(f.days, 10)
+    if (isNaN(days) || days < 1 || days > 30) return 'planner.validationInvalidDays'
+    if (f.budget !== '' && f.budget !== null && f.budget !== undefined) {
+      const budget = parseFloat(f.budget)
+      if (isNaN(budget) || budget <= 0) return 'planner.validationInvalidBudget'
+    }
+    return null
   }
 
   function buildUserText() {
     const parts = []
-    if (form.destination) parts.push(`Destination: ${form.destination}`)
+    if (form.destination) parts.push(form.destination)
     parts.push(`${form.days} days`)
-    parts.push(`Budget: ${form.budget} ${form.currency}`)
-    if (form.travelStyle) parts.push(form.travelStyle)
-    if (form.pace) parts.push(`${form.pace} pace`)
-    if (form.activities.length) {
-      const labels = form.activities.map(
-        (id) => ACTIVITY_OPTIONS.find((o) => o.id === id)?.label ?? id,
-      )
-      parts.push(`Interests: ${labels.join(', ')}`)
+    if (form.budget) parts.push(`${form.currency} ${form.budget}`)
+    if (form.travelStyle) parts.push(t(`planner.style.${form.travelStyle}`, form.travelStyle))
+    if (form.transport) parts.push(t(`planner.transportOpt.${form.transport}`, form.transport))
+    if (form.interests.length) {
+      parts.push(form.interests.map((id) => t(`planner.interest.${id}`, id)).join(', '))
     }
+    if (form.startingCity) parts.push(form.startingCity)
+    if (form.startDate) parts.push(form.startDate)
     if (form.avoid) parts.push(`Avoid: ${form.avoid}`)
     if (form.freePrompt) parts.push(`"${form.freePrompt}"`)
     return parts.join(' · ')
@@ -458,26 +601,21 @@ export default function AiPlanner() {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!form.destination.trim()) {
-      setError('Please enter a destination.')
-      return
-    }
+    const errKey = validate(form)
+    if (errKey) { setError(t(errKey)); return }
     setError('')
+    setSaveStatus(null)
 
-    const userText = buildUserText()
-    setMessages((prev) => [...prev, { type: 'user', text: userText }])
+    setMessages((prev) => [...prev, { type: 'user', text: buildUserText() }])
     setIsGenerating(true)
 
     try {
-      const result = await generateItinerary(form)
+      const result = await generateItinerary(form, plannerDataLoading ? null : plannerData)
       setMessages((prev) => [...prev, { type: 'ai', data: result }])
     } catch (err) {
       setMessages((prev) => [
         ...prev,
-        {
-          type: 'error',
-          text: err.message || 'Something went wrong generating your itinerary. Please try again.',
-        },
+        { type: 'error', text: err.message || 'Something went wrong generating your itinerary. Please try again.' },
       ])
     } finally {
       setIsGenerating(false)
@@ -492,38 +630,57 @@ export default function AiPlanner() {
         <aside className="planner-form-panel">
           <div className="planner-form-card">
             <div className="planner-form-card__head">
-              <p className="page-eyebrow">AI Planner</p>
-              <h1 className="planner-form-card__title">Plan Your Trip</h1>
+              <p className="page-eyebrow">{t('planner.eyebrow')}</p>
+              <h1 className="planner-form-card__title">{t('planner.formTitle')}</h1>
             </div>
 
             <form onSubmit={handleSubmit} className="planner-form" noValidate>
 
-              {/* Destination */}
-              <Field label="Destination *">
+              <Field label={t('planner.destLabel')}>
                 <input
                   type="text"
                   value={form.destination}
-                  onChange={(e) => setField('destination', e.target.value)}
-                  placeholder="e.g. Bali, Japan, Paris, Morocco…"
-                  required
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setField('destination', val)
+                    setDestMatch(val.trim() ? matchDestination(val, []) : null)
+                  }}
+                  placeholder={t('planner.destPlaceholder')}
                   disabled={isGenerating}
+                  autoComplete="off"
                 />
               </Field>
+              {destMatch !== null && (
+                <p
+                  className={`planner-dest-hint${destMatch.matched ? ' planner-dest-hint--matched' : ' planner-dest-hint--unmatched'}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {destMatch.matched
+                    ? t('planner.destMatched', { name: destMatch.displayName })
+                    : t('planner.destNotFound')}
+                </p>
+              )}
 
-              {/* Days + Budget */}
+              {destMatch?.matched && (
+                <PlannerDataStatus
+                  loading={plannerDataLoading}
+                  data={plannerData}
+                  displayName={destMatch.displayName}
+                />
+              )}
+
               <div className="planner-form-row">
-                <Field label="Number of days">
+                <Field label={t('planner.daysLabel')}>
                   <input
-                    type="number"
-                    min={1}
-                    max={30}
+                    type="number" min={1} max={30}
                     value={form.days}
                     onChange={(e) => setField('days', e.target.value)}
                     disabled={isGenerating}
                   />
                 </Field>
 
-                <Field label="Total budget">
+                <Field label={t('planner.budgetLabel')}>
                   <div className="planner-budget-input">
                     <select
                       value={form.currency}
@@ -531,101 +688,49 @@ export default function AiPlanner() {
                       disabled={isGenerating}
                       aria-label="Currency"
                     >
-                      {['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'JPY', 'SGD', 'CHF'].map((c) => (
+                      {['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'JPY', 'SGD', 'CHF', 'MYR', 'CNY'].map((c) => (
                         <option key={c}>{c}</option>
                       ))}
                     </select>
                     <input
-                      type="number"
-                      min={0}
+                      type="number" min={1}
                       value={form.budget}
                       onChange={(e) => setField('budget', e.target.value)}
+                      placeholder="Amount"
                       disabled={isGenerating}
                     />
                   </div>
                 </Field>
               </div>
 
-              {/* Travel style + Pace */}
               <div className="planner-form-row">
-                <Field label="Travel style">
-                  <select
-                    value={form.travelStyle}
-                    onChange={(e) => setField('travelStyle', e.target.value)}
-                    disabled={isGenerating}
-                  >
-                    <option value="solo">Solo Explorer</option>
-                    <option value="couple">Couple Getaway</option>
-                    <option value="family">Family Adventure</option>
-                    <option value="friends">Friends Trip</option>
-                    <option value="business">Business + Leisure</option>
+                <Field label={t('planner.styleLabel')}>
+                  <select value={form.travelStyle} onChange={(e) => setField('travelStyle', e.target.value)} disabled={isGenerating}>
+                    {['relaxed', 'balanced', 'packed', 'luxury', 'budget'].map((s) => (
+                      <option key={s} value={s}>{t(`planner.style.${s}`)}</option>
+                    ))}
                   </select>
                 </Field>
 
-                <Field label="Pace">
-                  <select
-                    value={form.pace}
-                    onChange={(e) => setField('pace', e.target.value)}
-                    disabled={isGenerating}
-                  >
-                    <option value="relaxed">Relaxed</option>
-                    <option value="balanced">Balanced</option>
-                    <option value="action">Action-Packed</option>
+                <Field label={t('planner.transportLabel')}>
+                  <select value={form.transport} onChange={(e) => setField('transport', e.target.value)} disabled={isGenerating}>
+                    {['public', 'walking', 'driving', 'mixed'].map((s) => (
+                      <option key={s} value={s}>{t(`planner.transportOpt.${s}`)}</option>
+                    ))}
                   </select>
                 </Field>
               </div>
 
-              {/* Activities */}
-              <fieldset className="planner-fieldset" disabled={isGenerating}>
-                <legend className="planner-field__label">Preferred activities</legend>
-                <div className="planner-activity-grid">
-                  {ACTIVITY_OPTIONS.map((opt) => (
-                    <label
-                      key={opt.id}
-                      className={`planner-activity-chip${form.activities.includes(opt.id) ? ' planner-activity-chip--on' : ''}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={form.activities.includes(opt.id)}
-                        onChange={() => toggleActivity(opt.id)}
-                        className="sr-only"
-                      />
-                      {opt.label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-
-              {/* Avoid */}
-              <Field label="Activities to avoid" hint="optional">
-                <input
-                  type="text"
-                  value={form.avoid}
-                  onChange={(e) => setField('avoid', e.target.value)}
-                  placeholder="e.g. water sports, spicy food, crowded places"
-                  disabled={isGenerating}
-                />
-              </Field>
-
-              {/* Accommodation */}
-              <Field label="Accommodation preference">
-                <select
-                  value={form.accommodation}
-                  onChange={(e) => setField('accommodation', e.target.value)}
-                  disabled={isGenerating}
-                >
-                  <option value="hostel">Hostel / Guesthouse</option>
-                  <option value="budget">Budget Hotel</option>
-                  <option value="mid">Mid-range Hotel</option>
-                  <option value="luxury">Luxury Hotel</option>
-                  <option value="resort">Resort & Spa</option>
-                  <option value="boutique">Boutique Hotel</option>
-                </select>
-              </Field>
-
-              {/* Starting city + Date */}
               <div className="planner-form-row">
-                <Field label="Starting city" hint="optional">
+                <Field label={t('planner.accomLabel')}>
+                  <select value={form.accommodation} onChange={(e) => setField('accommodation', e.target.value)} disabled={isGenerating}>
+                    {['hostel', 'budget', 'mid', 'luxury', 'apartment'].map((s) => (
+                      <option key={s} value={s}>{t(`planner.accom.${s}`)}</option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label={t('planner.startCityLabel')} hint={t('planner.startCityHint')}>
                   <input
                     type="text"
                     value={form.startingCity}
@@ -634,22 +739,48 @@ export default function AiPlanner() {
                     disabled={isGenerating}
                   />
                 </Field>
-
-                <Field label="Travel start date" hint="optional">
-                  <input
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) => setField('startDate', e.target.value)}
-                    disabled={isGenerating}
-                  />
-                </Field>
               </div>
 
-              {/* Free-text prompt */}
-              <Field
-                label="Custom instructions"
-                hint="optional — any extra requests or constraints"
-              >
+              <Field label={t('planner.startDateLabel')} hint={t('planner.startCityHint')}>
+                <input
+                  type="date"
+                  value={form.startDate}
+                  onChange={(e) => setField('startDate', e.target.value)}
+                  disabled={isGenerating}
+                />
+              </Field>
+
+              <fieldset className="planner-fieldset" disabled={isGenerating}>
+                <legend className="planner-field__label">{t('planner.interestsLabel')}</legend>
+                <div className="planner-activity-grid">
+                  {INTEREST_IDS.map((id) => (
+                    <label
+                      key={id}
+                      className={`planner-activity-chip${form.interests.includes(id) ? ' planner-activity-chip--on' : ''}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={form.interests.includes(id)}
+                        onChange={() => toggleInterest(id)}
+                        className="sr-only"
+                      />
+                      {t(`planner.interest.${id}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <Field label={t('planner.avoidLabel')} hint={t('planner.avoidHint')}>
+                <input
+                  type="text"
+                  value={form.avoid}
+                  onChange={(e) => setField('avoid', e.target.value)}
+                  placeholder="e.g. no water activities, vegetarian, elderly-friendly"
+                  disabled={isGenerating}
+                />
+              </Field>
+
+              <Field label={t('planner.customLabel')} hint={t('planner.customHint')}>
                 <textarea
                   rows={3}
                   value={form.freePrompt}
@@ -659,46 +790,66 @@ export default function AiPlanner() {
                 />
               </Field>
 
-              {error && (
-                <p className="planner-form-error" role="alert">{error}</p>
-              )}
+              {error && <p className="planner-form-error" role="alert">{error}</p>}
 
-              <button
-                type="submit"
-                className="planner-submit-btn"
-                disabled={isGenerating}
-              >
+              <button type="submit" className="planner-submit-btn" disabled={isGenerating}>
                 {isGenerating ? (
                   <>
                     <span className="planner-submit-btn__spinner" aria-hidden="true" />
-                    Generating itinerary…
+                    {t('planner.generatingBtn')}
                   </>
                 ) : (
-                  '✦ Plan My Trip'
+                  t('planner.generateBtn')
                 )}
               </button>
             </form>
+
+            {destMatch?.matched && (
+              <CostEstimator
+                slug={destMatch.slug}
+                days={form.days}
+                travelStyle={form.travelStyle}
+                accommodation={form.accommodation}
+                currency={form.currency}
+              />
+            )}
           </div>
         </aside>
 
-        {/* ── Right: Chat panel ─────────────────────────────────────────── */}
+        {/* ── Right: Chat / result panel ───────────────────────────────── */}
         <div className="planner-chat-panel">
           {messages.length === 0 && !isGenerating ? (
             <EmptyChat onPrompt={applyExamplePrompt} />
           ) : (
             <div className="planner-chat">
-              {messages.map((msg, i) => {
-                if (msg.type === 'user') return <UserMessage key={i} text={msg.text} />
-                if (msg.type === 'ai')   return <AiItinerary key={i} data={msg.data} />
-                return (
-                  <div key={i} className="planner-message planner-message--ai planner-message--error">
-                    <div className="planner-message__avatar" aria-hidden="true">⚠</div>
-                    <div className="planner-message__bubble planner-message__bubble--ai">
-                      <p className="planner-error-content">{msg.text}</p>
+              {(() => {
+                let lastAiIdx = -1
+                for (let k = messages.length - 1; k >= 0; k--) {
+                  if (messages[k].type === 'ai') { lastAiIdx = k; break }
+                }
+                return messages.map((msg, i) => {
+                  if (msg.type === 'user') return <UserMessage key={i} text={msg.text} />
+                  if (msg.type === 'ai') {
+                    const isLast = i === lastAiIdx
+                    return (
+                      <AiItinerary
+                        key={i}
+                        data={msg.data}
+                        onSave={isLast ? () => handleSaveTrip(msg.data) : undefined}
+                        saveStatus={isLast ? saveStatus : undefined}
+                      />
+                    )
+                  }
+                  return (
+                    <div key={i} className="planner-message planner-message--ai planner-message--error">
+                      <div className="planner-message__avatar" aria-hidden="true">⚠</div>
+                      <div className="planner-message__bubble planner-message__bubble--ai">
+                        <p className="planner-error-content">{msg.text}</p>
+                      </div>
                     </div>
-                  </div>
-                )
-              })}
+                  )
+                })
+              })()}
               {isGenerating && <TypingIndicator />}
               <div ref={chatEndRef} />
             </div>

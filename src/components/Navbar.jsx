@@ -1,10 +1,13 @@
 import { NavLink, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import SearchBox from './SearchBox'
+import LanguageSwitcher from './LanguageSwitcher'
 import { useAuth } from '../context/AuthContext'
 
 export default function Navbar() {
-  const { user, signOut } = useAuth()
+  const { user, role, signOut } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   async function handleSignOut() {
     await signOut()
@@ -29,7 +32,7 @@ export default function Navbar() {
             isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
           }
         >
-          Home
+          {t('nav.home')}
         </NavLink>
         <NavLink
           to="/globe"
@@ -37,7 +40,7 @@ export default function Navbar() {
             isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
           }
         >
-          Globe
+          {t('nav.globe')}
         </NavLink>
         <NavLink
           to="/favorites"
@@ -45,7 +48,7 @@ export default function Navbar() {
             isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
           }
         >
-          Favorites
+          {t('nav.favorites')}
         </NavLink>
         <NavLink
           to="/ai-planner"
@@ -53,16 +56,28 @@ export default function Navbar() {
             isActive ? 'navbar__link navbar__link--active navbar__link--ai' : 'navbar__link navbar__link--ai'
           }
         >
-          AI Planner
+          {t('nav.aiPlanner')}
         </NavLink>
-        <NavLink
-          to="/admin"
-          className={({ isActive }) =>
-            isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
-          }
-        >
-          Admin
-        </NavLink>
+        {user && (
+          <NavLink
+            to="/my-trips"
+            className={({ isActive }) =>
+              isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
+            }
+          >
+            {t('nav.myTrips')}
+          </NavLink>
+        )}
+        {role === 'admin' && (
+          <NavLink
+            to="/admin"
+            className={({ isActive }) =>
+              isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
+            }
+          >
+            {t('nav.admin')}
+          </NavLink>
+        )}
 
         {user ? (
           <div className="navbar__user">
@@ -70,7 +85,7 @@ export default function Navbar() {
               {user.email}
             </span>
             <button className="navbar__logout" onClick={handleSignOut}>
-              Log out
+              {t('nav.logOut')}
             </button>
           </div>
         ) : (
@@ -81,16 +96,18 @@ export default function Navbar() {
                 isActive ? 'navbar__link navbar__link--active' : 'navbar__link'
               }
             >
-              Log in
+              {t('nav.logIn')}
             </NavLink>
             <NavLink
               to="/register"
               className="navbar__link navbar__link--signup"
             >
-              Sign up
+              {t('nav.signUp')}
             </NavLink>
           </div>
         )}
+
+        <LanguageSwitcher />
       </nav>
     </header>
   )

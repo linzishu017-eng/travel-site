@@ -20,6 +20,7 @@ import {
   insertAttraction,
   updateAttraction,
 } from '../services/attractionsService'
+import { detectPossibleDuplicates } from '../utils/attractionDeduplication'
 import {
   deleteHotel,
   fetchHotels,
@@ -586,6 +587,7 @@ function emptyAttraction(countries) {
 }
 
 function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, onDelete }) {
+  const possibleDuplicates = detectPossibleDuplicates(attractions)
   const [form, setForm] = useState(() => emptyAttraction(countries))
   const [editingId, setEditingId] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -706,6 +708,11 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
             >
               {a.hasBestTime ? 'Best time ✓' : 'No best time'}
             </span>
+            {possibleDuplicates.has(a.id) && (
+              <span className="admin-badge admin-badge--dup" title="Another record in this list has the same or very similar name.">
+                Possible duplicate
+              </span>
+            )}
             <RowActions
               onEdit={() => startEdit(a)}
               onDelete={() => handleDelete(a.id)}

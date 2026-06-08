@@ -1,5 +1,6 @@
 import { hasSupabase, supabase } from '../config/supabase'
 import { indonesiaMockData } from '../data/indonesia'
+import { deduplicateAttractions } from '../utils/attractionDeduplication'
 
 const PER_TYPE = 5
 
@@ -120,14 +121,17 @@ export async function search(query) {
       }),
     )
 
-    ;(attractions ?? []).forEach((a) =>
-      results.push({
-        id: a.id,
-        type: 'attraction',
-        name: a.name,
-        subtitle: a.regions?.name ?? '',
-        url: `/attraction/${a.slug}`,
-      }),
+    // Deduplicate attraction results before adding to the combined list.
+    const rawAttrResults = (attractions ?? []).map((a) => ({
+      id:       a.id,
+      type:     'attraction',
+      name:     a.name,
+      slug:     a.slug,
+      subtitle: a.regions?.name ?? '',
+      url:      `/attraction/${a.slug}`,
+    }))
+    deduplicateAttractions(rawAttrResults).forEach(({ slug: _slug, ...r }) =>
+      results.push(r),
     )
 
     ;(hotels ?? []).forEach((h) =>

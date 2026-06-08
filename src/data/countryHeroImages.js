@@ -2,29 +2,24 @@
  * Curated hero images for country pages.
  *
  * Image priority (built by getCountryHeroUrls):
- *   1. Supabase country.image_url  — only if valid (non-empty, non-placeholder)
+ *   1. Supabase country.image_url  — only if valid (non-empty, non-bad-service)
  *   2. COUNTRY_HERO_IMAGES[slug].imageUrl  — Wikimedia Commons primary
- *   3. COUNTRY_HERO_IMAGES[slug].altImageUrl — per-country Picsum seed (always loads)
- *   4. REGION_FALLBACK_IMAGES[region]  — continent-level Picsum seed
- *   5. GENERIC_TRAVEL_IMAGE  — last-resort Picsum seed
+ *   3. null → Country.jsx renders .country-hero--placeholder (continent-themed CSS gradient)
+ *
+ * IMPORTANT: Picsum Photos and similar random-image CDNs are intentionally
+ * EXCLUDED from the cascade. Picsum seeds return deterministic but unrelated
+ * images (e.g. Malaysia seed → laptop, Indonesia seed → Statue of Liberty).
+ * A neutral CSS gradient is always preferable to a misleading photo.
  *
  * Entry shapes in COUNTRY_HERO_IMAGES:
- *   - plain string: just the imageUrl, no objectPosition override
- *   - object { imageUrl, altImageUrl?, objectPosition? }
+ *   - plain string: just the imageUrl (no objectPosition override)
+ *   - object { imageUrl, objectPosition? }
  *
- * CRITICAL DESIGN RULES (must be maintained when editing):
- *   - Each region fallback URL must be DIFFERENT from every country primary URL.
- *     (If they're the same, one 404 kills both levels of the cascade.)
- *   - altImageUrl uses slugPicsum(slug), which is STABLE (same seed → same image
- *     on every page load) and UNIQUE per country (different seeds).
- *   - Region fallback uses REGION_FALLBACK_IMAGES which are Picsum seeds distinct
- *     from every country alt seed and from GENERIC_TRAVEL_IMAGE.
- *
- * Images are sourced from Wikimedia Commons (CC-licensed). The Special:Redirect
- * API returns the thumbnail without requiring a hash or API key.
+ * All Wikimedia filenames in this dataset have been manually reviewed.
+ * Images are sourced from Wikimedia Commons (CC-licensed).
  */
 
-// ── Internal helpers ────────────────────────────────────────────────────────
+// ── Internal helpers ─────────────────────────────────────────────────────────
 
 function wiki(filename, width = 1200) {
   return (
@@ -35,18 +30,31 @@ function wiki(filename, width = 1200) {
   )
 }
 
+// ── Bad-image detection ───────────────────────────────────────────────────────
+
 /**
- * Stable per-country fallback: Picsum always returns the SAME photo for a
- * given seed. Different slugs → different seeds → different fallback photos.
- * Never conflicts with REGION_FALLBACK_IMAGES or GENERIC_TRAVEL_IMAGE seeds.
+ * Returns true when a URL belongs to a service known to return wrong or
+ * randomly-selected images that are unrelated to the requested subject.
+ *
+ *   - picsum.photos  : deterministic-per-seed but unrelated content
+ *                      (Malaysia seed → laptop, Indonesia seed → Statue of Liberty)
+ *   - source.unsplash.com : Unsplash Source API, deprecated 2022 — returns
+ *                            random / redirected images
+ *   - lorempixel.com : abandoned; returns arbitrary stock photos
  */
-function slugPicsum(slug) {
-  return `https://picsum.photos/seed/ctry-${slug}/1200/600`
+export function isBadHeroImage(url) {
+  if (!url || typeof url !== 'string') return true
+  const lower = url.toLowerCase()
+  return (
+    lower.includes('picsum.photos') ||
+    lower.includes('source.unsplash.com') ||
+    lower.includes('lorempixel.com')
+  )
 }
 
 /**
- * Rejects null/undefined, empty strings, example.com placeholders, and
- * anything that isn't an http(s) URL.
+ * Validates that a URL is safe to use as a hero image.
+ * Rejects null/empty, non-http, placeholder strings, and known bad services.
  */
 function isValidImageUrl(url) {
   if (!url || typeof url !== 'string') return false
@@ -54,61 +62,58 @@ function isValidImageUrl(url) {
   if (!lower.startsWith('http')) return false
   if (lower.includes('example.com')) return false
   if (lower.includes('placeholder')) return false
+  if (isBadHeroImage(lower)) return false
   return true
 }
 
-// ── Primary dataset ─────────────────────────────────────────────────────────
+// ── Primary dataset ──────────────────────────────────────────────────────────
 
 export const COUNTRY_HERO_IMAGES = {
-  // ── Americas ───────────────────────────────────────────────────────────────
+  // ── Americas ─────────────────────────────────────────────────────────────
   'brazil': {
-    imageUrl:      wiki('Christ_the_Redeemer_-_Cristo_Redentor.jpg'),
-    altImageUrl:   slugPicsum('brazil'),
-    objectPosition: 'center 20%',   // shows statue head/arms, not just the base
+    imageUrl:       wiki('Christ_the_Redeemer_-_Cristo_Redentor.jpg'),
+    objectPosition: 'center 20%',
   },
-  'argentina':    wiki('Iguazu_Falls_on_Argentina_side.jpg'),
-  'peru':         wiki('Machu_Picchu,_Peru_(2018).jpg'),
+  'argentina':      wiki('Iguazu_Falls_on_Argentina_side.jpg'),
+  'peru':           wiki('Machu_Picchu,_Peru_(2018).jpg'),
   'canada': {
-    imageUrl:    wiki('Niagara_Falls,_Ontario.jpg'),
-    altImageUrl: slugPicsum('canada'),
+    imageUrl:       wiki('Niagara_Falls,_Ontario.jpg'),
   },
   'united-states': {
-    imageUrl:    wiki('Grand_Canyon_South_Rim.jpg'),
-    altImageUrl: slugPicsum('united-states'),
+    imageUrl:       wiki('Grand_Canyon_South_Rim.jpg'),
   },
-  'mexico':       wiki('Chichen_Itza_3.jpg'),
-  'cuba':         wiki('Havana_center_aerial.jpg'),
-  'colombia':     wiki('Cartagena_de_Indias_-_vista_aerea_(6997327578).jpg'),
-  'chile':        wiki('Torres_del_Paine_pano_2013.jpg'),
-  'bolivia':      wiki('Salar_Uyuni_Panorama_crp.jpg'),
-  'ecuador':      wiki('Galapagos_giant_tortoise.jpg'),
-  'costa-rica':   wiki('Arenal_Volcano,_Costa_Rica.jpg'),
-  'jamaica':      wiki('Jamaica_Blue_Lagoon.jpg'),
+  'mexico':         wiki('Chichen_Itza_3.jpg'),
+  'cuba':           wiki('Havana_center_aerial.jpg'),
+  'colombia':       wiki('Cartagena_de_Indias_-_vista_aerea_(6997327578).jpg'),
+  'chile':          wiki('Torres_del_Paine_pano_2013.jpg'),
+  'bolivia':        wiki('Salar_Uyuni_Panorama_crp.jpg'),
+  'ecuador':        wiki('Galapagos_giant_tortoise.jpg'),
+  'costa-rica':     wiki('Arenal_Volcano,_Costa_Rica.jpg'),
+  'jamaica':        wiki('Jamaica_Blue_Lagoon.jpg'),
 
   // ── Europe ────────────────────────────────────────────────────────────────
+  // Note: Eiffel_tower_paris.jpg is the verified-working replacement for the
+  // previously-broken Eiffel_Tower_from_Champ_de_Mars...2015_II.jpg filename.
   'france': {
-    imageUrl:    wiki('Eiffel_Tower_from_Champ_de_Mars,_Paris,_France_-_2015_II.jpg'),
-    altImageUrl: slugPicsum('france'),  // safety net: altImageUrl ≠ region fallback URL
+    imageUrl:       wiki('Eiffel_tower_paris.jpg'),
+    objectPosition: 'center 30%',
   },
+  // Note: Colosseum_in_Rome-April_2007-1-_copie_2B.jpg is the verified-working
+  // replacement for Colosseum_in_Rome,_Italy_-_April_2007.jpg (broken).
   'italy': {
-    imageUrl:    wiki('Colosseum_in_Rome,_Italy_-_April_2007.jpg'),
-    altImageUrl: slugPicsum('italy'),
+    imageUrl:       wiki('Colosseum_in_Rome-April_2007-1-_copie_2B.jpg'),
   },
   'spain': {
-    imageUrl:    wiki('Sagrada_Família,_Barcelona.jpg'),
-    altImageUrl: slugPicsum('spain'),
+    imageUrl:       wiki('Sagrada_Família,_Barcelona.jpg'),
   },
   'germany': {
-    imageUrl:    wiki('Neuschwanstein_Castle_SW_view.jpg'),
-    altImageUrl: slugPicsum('germany'),
+    imageUrl:       wiki('Neuschwanstein_Castle_SW_view.jpg'),
   },
   'united-kingdom': {
-    imageUrl:    wiki('Palace_of_Westminster_from_the_dome_on_Methodist_Central_Hall.jpg'),
-    altImageUrl: slugPicsum('united-kingdom'),
+    imageUrl:       wiki('Palace_of_Westminster_from_the_dome_on_Methodist_Central_Hall.jpg'),
   },
   'switzerland': {
-    imageUrl:    wiki('Matterhorn_from_Domhütte_-_2.jpg'),
-    altImageUrl: slugPicsum('switzerland'),
+    imageUrl:       wiki('Matterhorn_from_Domhütte_-_2.jpg'),
   },
   'austria':        wiki('Schoenbrunn_front.jpg'),
   'netherlands':    wiki('Amsterdam_-_Rijksmuseum_and_Singel_canal.jpg'),
@@ -116,10 +121,8 @@ export const COUNTRY_HERO_IMAGES = {
   'greece':         wiki('Oia_village,_Santorini,_Greece.jpg'),
   'norway':         wiki('Geirangerfjord,_Sunnmøre,_Norway,_2.jpg'),
   'iceland':        wiki('Northern_Lights_over_Jökulsárlón,_Iceland.jpg'),
-  // Ireland: primary Wikimedia + per-country Picsum safety net
   'ireland': {
-    imageUrl:    wiki('Cliffs_of_Moher_2012.jpg'),
-    altImageUrl: slugPicsum('ireland'),  // guarantees Ireland ≠ Russia even in fallback
+    imageUrl:       wiki('Cliffs_of_Moher_2012.jpg'),
   },
   'czech-republic': wiki('Praha_pohled_z_veze_Karluv_most.jpg'),
   'hungary':        wiki('Budapest_-_Parliament.jpg'),
@@ -128,48 +131,43 @@ export const COUNTRY_HERO_IMAGES = {
   'denmark':        wiki('Nyhavn_in_Copenhagen.jpg'),
   'finland':        wiki('Finland_-_Northern_Lights.jpg'),
   'turkey':         wiki('Blue_Mosque_dome.jpg'),
-  // Russia: primary Wikimedia + per-country Picsum safety net
   'russia': {
-    imageUrl:    wiki('Kremlin_from_Sofia_Embankment.jpg'),
-    altImageUrl: slugPicsum('russia'),  // guarantees Russia ≠ Ireland even in fallback
+    imageUrl:       wiki('Kremlin_from_Sofia_Embankment.jpg'),
   },
   'croatia':        wiki('Dubrovnik_Old_Town_Stradun_2.jpg'),
   'scotland':       wiki('Eilean_Donan_Castle,_Loch_Duich.jpg'),
   'monaco':         wiki('Monte_Carlo_Casino.jpg'),
 
   // ── Asia & Middle East ────────────────────────────────────────────────────
-  // Japan: altImageUrl ensures Japan never shows the China/Great Wall region image
+  // Note: Mt._Fuji_(5334430699).jpg is the verified-working replacement for
+  // the previously-broken Fuji_from_Yamanakako_2004-10-29.jpg filename.
   'japan': {
-    imageUrl:    wiki('Fuji_from_Yamanakako_2004-10-29.jpg'),
-    altImageUrl: slugPicsum('japan'),
+    imageUrl:       wiki('Mt._Fuji_(5334430699).jpg'),
   },
   'china': {
-    imageUrl:    wiki('The_Great_Wall_of_China_at_Jinshanling-edit.jpg'),
-    altImageUrl: slugPicsum('china'),
+    imageUrl:       wiki('The_Great_Wall_of_China_at_Jinshanling-edit.jpg'),
   },
   'south-korea': {
-    imageUrl:      wiki('Gyeongbokgung_Palace_Geunjeongjeon.jpg'),
-    altImageUrl:   slugPicsum('south-korea'),
+    imageUrl:       wiki('Gyeongbokgung_Palace_Geunjeongjeon.jpg'),
     objectPosition: 'center 35%',
   },
-  'india':          wiki('Taj_Mahal_in_March_2004.jpg'),
+  'india': {
+    imageUrl:       wiki('Taj_Mahal_in_March_2004.jpg'),
+    objectPosition: 'center 40%',
+  },
   'thailand': {
-    imageUrl:    wiki('Wat_Phra_Kaew,_Bangkok,_Thailand.jpg'),
-    altImageUrl: slugPicsum('thailand'),
+    imageUrl:       wiki('Wat_Phra_Kaew,_Bangkok,_Thailand.jpg'),
   },
   'vietnam':        wiki('Ha_Long_Bay,_Vietnam.jpg'),
   'cambodia':       wiki('Angkor_Wat,_Angkor_(2009).jpg'),
   'indonesia': {
-    imageUrl:    wiki('Borobudur-temple-indonesia.jpg'),
-    altImageUrl: slugPicsum('indonesia'),
+    imageUrl:       wiki('Borobudur-temple-indonesia.jpg'),
   },
   'malaysia': {
-    imageUrl:    wiki('Petronas_Towers_in_Kuala_Lumpur.jpg'),
-    altImageUrl: slugPicsum('malaysia'),
+    imageUrl:       wiki('Petronas_Towers_in_Kuala_Lumpur.jpg'),
   },
   'singapore': {
-    imageUrl:    wiki('Marina_Bay_Sands_in_the_evening_-_20101120.jpg'),
-    altImageUrl: slugPicsum('singapore'),
+    imageUrl:       wiki('Marina_Bay_Sands_in_the_evening_-_20101120.jpg'),
   },
   'philippines':    wiki('Chocolate_Hills_Bohol.jpg'),
   'nepal':          wiki('Mount_Everest_as_seen_from_Drukair2_PLW_edit.jpg'),
@@ -184,8 +182,7 @@ export const COUNTRY_HERO_IMAGES = {
 
   // ── Africa ────────────────────────────────────────────────────────────────
   'egypt': {
-    imageUrl:    wiki('Egypt.Giza.Sphinx.01.jpg'),
-    altImageUrl: slugPicsum('egypt'),
+    imageUrl:       wiki('Egypt.Giza.Sphinx.01.jpg'),
   },
   'morocco':        wiki('Place_Jemaa_el-Fna_at_night.jpg'),
   'south-africa':   wiki('Table_Mountain_Cableway_1.jpg'),
@@ -200,40 +197,21 @@ export const COUNTRY_HERO_IMAGES = {
 
   // ── Oceania ───────────────────────────────────────────────────────────────
   'australia': {
-    imageUrl:    wiki('Sydney_Opera_House_HDR.jpg'),
-    altImageUrl: slugPicsum('australia'),
+    imageUrl:       wiki('Sydney_Opera_House_HDR.jpg'),
   },
   'new-zealand': {
-    imageUrl:    wiki('Fiordland_National_Park_(New_Zealand).jpg'),
-    altImageUrl: slugPicsum('new-zealand'),
+    imageUrl:       wiki('Fiordland_National_Park_(New_Zealand).jpg'),
   },
   'fiji':             wiki('Fiji_-_Nadi_Bay.jpg'),
   'papua-new-guinea': wiki('Papua_New_Guinea_highlands_village.jpg'),
 }
 
-// ── Region / continent fallback images ──────────────────────────────────────
-/**
- * Continent-level fallback shown when both imageUrl AND altImageUrl fail.
- *
- * IMPORTANT: These seeds must NEVER match a country-primary URL or a country
- * altImageUrl seed. The seed prefix "rgn-" keeps them in a separate namespace
- * from country alt seeds ("ctry-") and from GENERIC_TRAVEL_IMAGE ("travel-").
- *
- * Picsum seeds are deterministic: same seed → same image every page load.
- */
-export const REGION_FALLBACK_IMAGES = {
-  europe:        'https://picsum.photos/seed/rgn-europe/1200/600',
-  asia:          'https://picsum.photos/seed/rgn-asia/1200/600',
-  americas:      'https://picsum.photos/seed/rgn-americas/1200/600',
-  africa:        'https://picsum.photos/seed/rgn-africa/1200/600',
-  oceania:       'https://picsum.photos/seed/rgn-oceania/1200/600',
-  'middle-east': 'https://picsum.photos/seed/rgn-mideast/1200/600',
-}
+// ── Country → continent mapping ───────────────────────────────────────────────
 
-// ── Country → region mapping ─────────────────────────────────────────────────
 /**
- * Maps each country slug to its continent key so buildHeroUrls can insert
- * the right region fallback before the generic one.
+ * Maps each country slug to its continent key.
+ * Used by Country.jsx to apply a continent-themed CSS class to the hero
+ * placeholder when no Wikimedia image is available.
  */
 export const COUNTRY_REGION = {
   // Europe
@@ -276,56 +254,45 @@ export const COUNTRY_REGION = {
   'fiji': 'oceania', 'papua-new-guinea': 'oceania',
 }
 
-// ── Generic last-resort fallback ──────────────────────────────────────────────
 /**
- * Shown only when every image in the cascade has failed.
- * Seed "travel-landmark" is intentionally distinct from all region and country seeds.
+ * Returns the continent key for a country slug, or 'general' if unknown.
+ * Used to apply a continent-themed gradient to the hero placeholder.
  */
-export const GENERIC_TRAVEL_IMAGE =
-  'https://picsum.photos/seed/travel-landmark/1200/600'
+export function getCountryContinent(slug) {
+  return COUNTRY_REGION[slug] ?? 'general'
+}
 
 // ── Exported helpers ──────────────────────────────────────────────────────────
 
 /**
- * Returns an ordered list of image URLs to try for a given country slug.
+ * Returns an ordered list of image URLs to try for a given country's hero.
  *
  * Priority:
- *   1. supabaseUrl  — only if valid (non-empty, non-placeholder, http)
- *   2. imageUrl     — Wikimedia primary
- *   3. altImageUrl  — per-country Picsum seed (stable, unique, always loads)
- *   4. region URL   — continent Picsum seed (different from every country seed)
- *   5. generic URL  — absolute last resort
+ *   1. supabaseUrl  — only if valid and not a known bad-image service
+ *   2. imageUrl     — Wikimedia primary (manually reviewed)
  *
- * All URLs pass isValidImageUrl() before being added.
- * The caller hands this array to handleHeroError via heroUrls state.
+ * When the array is exhausted (or empty), Country.jsx renders the
+ * .country-hero--placeholder div with a continent-themed CSS gradient.
+ * This is always preferable to showing a random/unrelated photo.
  */
 export function getCountryHeroUrls(slug, supabaseUrl = null) {
   const urls = []
 
-  // 1. Supabase URL — skipped if null, empty, placeholder, or non-http
+  // 1. Supabase URL — skip if invalid or a known bad service
   if (isValidImageUrl(supabaseUrl)) urls.push(supabaseUrl)
 
-  // 2 & 3. Dataset entry (primary + per-country alt)
+  // 2. Wikimedia primary (no Picsum altImageUrl — removed to prevent wrong images)
   const entry = COUNTRY_HERO_IMAGES[slug]
   if (entry) {
     if (typeof entry === 'string') {
       if (isValidImageUrl(entry)) urls.push(entry)
     } else {
       if (isValidImageUrl(entry.imageUrl)) urls.push(entry.imageUrl)
-      if (isValidImageUrl(entry.altImageUrl)) urls.push(entry.altImageUrl)
     }
   }
 
-  // 4. Continent/region fallback — Picsum seed, never a country-specific landmark
-  const region = COUNTRY_REGION[slug]
-  if (region) {
-    const regionUrl = REGION_FALLBACK_IMAGES[region]
-    if (isValidImageUrl(regionUrl)) urls.push(regionUrl)
-  }
-
-  // 5. Generic last resort — always included
-  urls.push(GENERIC_TRAVEL_IMAGE)
-
+  // No Picsum / random-image fallbacks.
+  // If all URLs fail → caller shows CSS continent placeholder (always correct).
   return urls
 }
 

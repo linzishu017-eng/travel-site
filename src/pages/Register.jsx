@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 
 export default function Register() {
   const { signUp } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -18,28 +20,67 @@ export default function Register() {
     setError('')
 
     if (password !== confirm) {
-      setError('Passwords do not match.')
+      setError(t('register.mismatch'))
       return
     }
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.')
+      setError(t('register.tooShort'))
       return
     }
 
     setLoading(true)
     try {
       await signUp(email, password)
-      // Supabase may require email confirmation; show a message instead of
-      // redirecting to avoid a blank authenticated state.
       setDone(true)
     } catch (err) {
       const msg = err.message || ''
-      if (msg.toLowerCase().includes('email rate limit exceeded')) {
-        setError(
-          'Too many signup emails were sent. Please wait and try again later, or use another test account.'
-        )
+      const code = err.code || ''
+      const msgLower = msg.toLowerCase()
+
+      if (
+        // Supabase free-plan email rate limit (3 emails/hour on default SMTP)
+        msgLower.includes('email rate limit exceeded') ||
+        msgLower.includes('over_email_send_rate_limit') ||
+        code === 'over_email_send_rate_limit'
+      ) {
+        setError(t('register.rateLimit'))
+      } else if (
+        // Email already in use — only surfaced when email confirmation is OFF
+        msgLower.includes('user already registered') ||
+        msgLower.includes('already been registered') ||
+        msgLower.includes('already registered') ||
+        code === 'user_already_exists'
+      ) {
+        setError(t('register.duplicateEmail'))
+      } else if (
+        // Supabase "Allow new users to sign up" toggle is OFF in the dashboard.
+        // Fix: Supabase Dashboard → Authentication → Settings →
+        //      "Allow new users to sign up" → enable it.
+        msgLower.includes('signups not allowed') ||
+        msgLower.includes('signup is disabled') ||
+        msgLower.includes('signup disabled') ||
+        code === 'signup_disabled'
+      ) {
+        setError(t('register.signupDisabled'))
+      } else if (
+        // Invalid email format rejected by Supabase
+        msgLower.includes('invalid email') ||
+        msgLower.includes('invalid format') ||
+        msgLower.includes('is not valid') ||
+        msgLower.includes('email address is invalid') ||
+        code === 'invalid_email'
+      ) {
+        setError(t('register.invalidEmail'))
+      } else if (
+        // Password too weak (Supabase password policy)
+        msgLower.includes('password should be') ||
+        msgLower.includes('password is too weak') ||
+        msgLower.includes('is too weak') ||
+        code === 'weak_password'
+      ) {
+        setError(t('register.weakPassword'))
       } else {
-        setError(msg || 'Registration failed. Please try again.')
+        setError(msg || t('register.failed'))
       }
     } finally {
       setLoading(false)
@@ -50,15 +91,18 @@ export default function Register() {
     return (
       <section className="page">
         <div className="page-card auth-card">
-          <p className="page-eyebrow">Almost there</p>
-          <h1 className="auth-card__title">Check your inbox</h1>
+          <p className="page-eyebrow">{t('register.doneEyebrow')}</p>
+          <h1 className="auth-card__title">{t('register.doneTitle')}</h1>
           <p className="auth-card__subtitle">
-            We sent a confirmation link to <strong>{email}</strong>. Click it to
-            activate your account, then{' '}
+            {t('register.donePre')} <strong>{email}</strong>
+            {t('register.doneMid')}{' '}
             <Link to="/login" className="auth-card__link">
-              log in
+              {t('register.doneLogIn')}
             </Link>
-            .
+            {t('register.donePost')}
+          </p>
+          <p className="auth-card__subtitle" style={{ marginTop: '0.75rem', opacity: 0.7 }}>
+            {t('register.doneSpam')}
           </p>
         </div>
       </section>
@@ -68,18 +112,16 @@ export default function Register() {
   return (
     <section className="page">
       <div className="page-card auth-card">
-        <p className="page-eyebrow">Get started</p>
-        <h1 className="auth-card__title">Create an account</h1>
-        <p className="auth-card__subtitle">
-          Join Travel Site to save favourites and plan trips.
-        </p>
+        <p className="page-eyebrow">{t('register.eyebrow')}</p>
+        <h1 className="auth-card__title">{t('register.title')}</h1>
+        <p className="auth-card__subtitle">{t('register.subtitle')}</p>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {error && <p className="auth-form__error">{error}</p>}
 
           <div className="auth-form__field">
             <label className="auth-form__label" htmlFor="reg-email">
-              Email address
+              {t('register.emailLabel')}
             </label>
             <input
               id="reg-email"
@@ -89,13 +131,13 @@ export default function Register() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={t('register.emailPlaceholder')}
             />
           </div>
 
           <div className="auth-form__field">
             <label className="auth-form__label" htmlFor="reg-password">
-              Password
+              {t('register.passwordLabel')}
             </label>
             <input
               id="reg-password"
@@ -105,13 +147,13 @@ export default function Register() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder={t('register.passwordPlaceholder')}
             />
           </div>
 
           <div className="auth-form__field">
             <label className="auth-form__label" htmlFor="reg-confirm">
-              Confirm password
+              {t('register.confirmLabel')}
             </label>
             <input
               id="reg-confirm"
@@ -121,7 +163,7 @@ export default function Register() {
               required
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              placeholder="Repeat password"
+              placeholder={t('register.confirmPlaceholder')}
             />
           </div>
 
@@ -130,14 +172,14 @@ export default function Register() {
             type="submit"
             disabled={loading}
           >
-            {loading ? 'Creating account…' : 'Create account'}
+            {loading ? t('register.creating') : t('register.create')}
           </button>
         </form>
 
         <p className="auth-card__footer">
-          Already have an account?{' '}
+          {t('register.hasAccount')}{' '}
           <Link to="/login" className="auth-card__link">
-            Sign in
+            {t('register.signIn')}
           </Link>
         </p>
       </div>

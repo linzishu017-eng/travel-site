@@ -2,7 +2,7 @@ import L from 'leaflet'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   MapContainer,
   Marker,
@@ -11,7 +11,9 @@ import {
   TileLayer,
   useMap,
 } from 'react-leaflet'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
+import { deduplicateAttractions } from '../utils/attractionDeduplication'
 import FavoriteButton from '../components/FavoriteButton'
 import { hasMapboxToken, mapboxConfig } from '../config/mapbox'
 import { indonesiaMockData } from '../data/indonesia'
@@ -20,6 +22,10 @@ import {
   fetchAttractionsByCountryId,
 } from '../services/attractionsService'
 import { fetchBestTimeByAttraction } from '../services/bestTimeService'
+import {
+  getAttractionCardObjectPosition,
+  getAttractionCardUrls,
+} from '../data/attractionImageFallbacks'
 import { fetchHotelsByAttraction } from '../services/hotelsService'
 
 delete L.Icon.Default.prototype._getIconUrl
@@ -96,12 +102,13 @@ function StarRating({ rating }) {
 }
 
 function RecommendedHotels({ hotels, isLoading, attractionSlug, attractionName }) {
+  const { t } = useTranslation()
   if (isLoading) {
-    return <p className="panel-placeholder">Loading hotels…</p>
+    return <p className="panel-placeholder">{t('attraction.loadingHotels')}</p>
   }
   if (!hotels || hotels.length === 0) {
     return (
-      <p className="panel-placeholder">Hotel recommendations not added yet.</p>
+      <p className="panel-placeholder">{t('attraction.hotelsEmpty')}</p>
     )
   }
   return (
@@ -148,7 +155,7 @@ function RecommendedHotels({ hotels, isLoading, attractionSlug, attractionName }
                 rel="noopener noreferrer"
                 aria-label={`View deal for ${hotel.name}`}
               >
-                View Deal
+                {t('attraction.viewDeal')}
               </a>
             )}
           </div>
@@ -159,11 +166,12 @@ function RecommendedHotels({ hotels, isLoading, attractionSlug, attractionName }
 }
 
 function BestTimeToVisit({ data, isLoading }) {
+  const { t } = useTranslation()
   if (isLoading) {
-    return <p className="panel-placeholder">Loading best time data…</p>
+    return <p className="panel-placeholder">{t('attraction.loadingBestTime')}</p>
   }
   if (!data) {
-    return <p className="panel-placeholder">Best time data not added yet.</p>
+    return <p className="panel-placeholder">{t('attraction.bestTimeEmpty')}</p>
   }
   const { bestMonths, weatherNotes, crowdLevel, reason } = data
   return (
@@ -177,11 +185,11 @@ function BestTimeToVisit({ data, isLoading }) {
       </div>
       <p className="best-time__reason">{reason}</p>
       <div className="best-time__row">
-        <span className="best-time__label">Weather</span>
+        <span className="best-time__label">{t('attraction.weatherLabel')}</span>
         <span className="best-time__value">{weatherNotes}</span>
       </div>
       <div className="best-time__row">
-        <span className="best-time__label">Crowd level</span>
+        <span className="best-time__label">{t('attraction.crowdLabel')}</span>
         <span
           className={`best-time__crowd best-time__crowd--${crowdLevel.toLowerCase()}`}
         >
@@ -201,6 +209,7 @@ function RouteBounds({ positions }) {
 }
 
 function RouteMap({ route }) {
+  const { t } = useTranslation()
   const positions = getRoutePositions(route)
   const startPosition = positions[0]
   const destinationPosition = positions[positions.length - 1]
@@ -222,10 +231,10 @@ function RouteMap({ route }) {
           pathOptions={{ color: '#2563eb', opacity: 0.88, weight: 5 }}
         />
         <Marker position={startPosition}>
-          <Popup>Starting location</Popup>
+          <Popup>{t('attraction.startingLocation')}</Popup>
         </Marker>
         <Marker position={destinationPosition}>
-          <Popup>Destination</Popup>
+          <Popup>{t('attraction.routeDestPopup')}</Popup>
         </Marker>
       </MapContainer>
     </div>
@@ -233,6 +242,7 @@ function RouteMap({ route }) {
 }
 
 export default function Attraction() {
+  const { t } = useTranslation()
   const { id } = useParams()   // "id" is the slug, e.g. "mount-bromo"
 
   // Seed state from mock data so the page renders instantly while loading.
@@ -245,6 +255,22 @@ export default function Attraction() {
     mockAttraction?.bestTimeToVisit ?? null,
   )
   const [isLoading, setIsLoading] = useState(true)
+  // heroState.slug tracks which attraction the urlIdx belongs to;
+  // when the slug changes the index resets to 0 without a useEffect.
+  const [heroState, setHeroState] = useState({ slug: '', urlIdx: 0 })
+  const heroSlug = attraction?.slug ?? ''
+  const heroUrlIdx = heroState.slug === heroSlug ? heroState.urlIdx : 0
+
+  const heroUrls = useMemo(
+    () => getAttractionCardUrls(attraction ?? {}, null),
+    [attraction],
+  )
+  const heroSrc = heroUrls[heroUrlIdx] ?? null
+  const handleHeroErr = useCallback(
+    () => setHeroState({ slug: heroSlug, urlIdx: heroUrlIdx + 1 }),
+    [heroSlug, heroUrlIdx],
+  )
+  const heroObjectPos = getAttractionCardObjectPosition(heroSlug)
 
   const [countryAttractions, setCountryAttractions] = useState([])
   const [startAttrId, setStartAttrId] = useState('')
@@ -291,9 +317,9 @@ export default function Attraction() {
             if (aHome !== bHome) return aHome - bHome
             return a.name.localeCompare(b.name)
           })
-        setCountryAttractions(siblings)
+        setCountryAttractions(deduplicateAttractions(siblings))
       } catch {
-        if (!cancelled) setFetchError('Some data could not be loaded.')
+        if (!cancelled) setFetchError(t('attraction.fetchError'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -301,7 +327,7 @@ export default function Attraction() {
 
     load()
     return () => { cancelled = true }
-  }, [id])
+  }, [id, t])
 
   async function handlePlanRoute(event) {
     event.preventDefault()
@@ -309,21 +335,21 @@ export default function Attraction() {
     setRouteResult(null)
 
     if (!isMapboxConfigured) {
-      setRouteError('Add a Mapbox token before planning a route.')
+      setRouteError(t('attraction.routeNoMapbox'))
       return
     }
     if (!startAttrId) {
-      setRouteError('Please select a starting attraction.')
+      setRouteError(t('attraction.routeSelectStart'))
       return
     }
     if (!hasCoordinates(attraction)) {
-      setRouteError('This attraction does not have route coordinates yet.')
+      setRouteError(t('attraction.routeNoCoords'))
       return
     }
 
     const startAttr = countryAttractions.find((a) => a.id === startAttrId)
     if (!startAttr) {
-      setRouteError(ROUTE_CALCULATION_ERROR)
+      setRouteError(t('attraction.routeCalcError'))
       return
     }
 
@@ -376,10 +402,8 @@ export default function Attraction() {
         startName:     startAttr.name,
         route,
       })
-    } catch (error) {
-      setRouteError(
-        error instanceof Error ? error.message : ROUTE_CALCULATION_ERROR,
-      )
+    } catch {
+      setRouteError(t('attraction.routeCalcError'))
     } finally {
       setIsPlanningRoute(false)
     }
@@ -389,11 +413,11 @@ export default function Attraction() {
     return (
       <section className="page">
         <div className="page-card page-card--wide attraction-detail">
-          <p className="page-eyebrow">Details</p>
-          <h1>{isLoading ? 'Loading…' : 'Attraction not found'}</h1>
+          <p className="page-eyebrow">{t('attraction.eyebrow')}</p>
+          <h1>{isLoading ? t('attraction.loading') : t('attraction.notFound')}</h1>
           {!isLoading && (
             <p className="page-description">
-              Data not added yet for this attraction.
+              {t('attraction.dataNotAdded')}
             </p>
           )}
         </div>
@@ -404,7 +428,7 @@ export default function Attraction() {
   return (
     <section className="page">
       <div className="page-card page-card--wide attraction-detail">
-        <p className="page-eyebrow">Details</p>
+        <p className="page-eyebrow">{t('attraction.eyebrow')}</p>
         <div className="page-title-row">
           <h1>{attraction.name}</h1>
           <FavoriteButton
@@ -424,27 +448,28 @@ export default function Attraction() {
           </p>
         ) : null}
 
-        {attraction.imageUrl ? (
+        {heroSrc ? (
           <img
-            src={attraction.imageUrl}
+            src={heroSrc}
             alt={attraction.name}
             className="attraction-hero-image"
+            style={{ objectPosition: heroObjectPos }}
+            onError={handleHeroErr}
           />
         ) : (
           <div className="attraction-image-placeholder" aria-hidden="true" />
         )}
 
         <section className="attraction-summary">
-          <h2>About This Attraction</h2>
+          <h2>{t('attraction.aboutHeading')}</h2>
           <p>
-            {attraction.description ||
-              'A short destination description will be added here once real content is available.'}
+            {attraction.description || t('attraction.noDescription')}
           </p>
         </section>
 
         <div className="attraction-sections">
           <section className="info-panel">
-            <h2>Recommended Hotels</h2>
+            <h2>{t('attraction.hotelsHeading')}</h2>
             <RecommendedHotels
               hotels={hotels}
               isLoading={isLoading}
@@ -454,27 +479,26 @@ export default function Attraction() {
           </section>
 
           <section className="info-panel">
-            <h2>Route Planner</h2>
+            <h2>{t('attraction.routePlannerHeading')}</h2>
             {!isMapboxConfigured ? (
               <p className="route-warning">
-                Mapbox is not configured yet. Add VITE_MAPBOX_TOKEN to your
-                local .env file when you are ready to connect route planning.
+                {t('attraction.routeMapboxMissing')}
               </p>
             ) : null}
             {!isLoading && countryAttractions.length === 0 ? (
               <p className="route-warning">
-                Route planning is available after more attractions are added for this country.
+                {t('attraction.routePlannerNeedMore')}
               </p>
             ) : (
               <form className="route-planner" onSubmit={handlePlanRoute}>
                 <label className="route-field">
-                  <span>Starting attraction</span>
+                  <span>{t('attraction.routeStartLabel')}</span>
                   <select
                     value={startAttrId}
                     onChange={(e) => setStartAttrId(e.target.value)}
                     disabled={isPlanningRoute || isLoading}
                   >
-                    <option value="">Choose starting attraction…</option>
+                    <option value="">{t('attraction.routeStartPlaceholder')}</option>
                     {countryAttractions.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}{a.region ? ` — ${a.region}` : ''}
@@ -484,19 +508,19 @@ export default function Attraction() {
                 </label>
 
                 <label className="route-field">
-                  <span>Destination</span>
+                  <span>{t('attraction.routeDestLabel')}</span>
                   <input type="text" value={attraction.name} readOnly />
                 </label>
 
                 <label className="route-field">
-                  <span>Transport mode</span>
+                  <span>{t('attraction.routeModeLabel')}</span>
                   <select
                     value={transportMode}
                     onChange={(e) => setTransportMode(e.target.value)}
                     disabled={isPlanningRoute}
                   >
                     {Object.keys(TRANSPORT_MODES).map((m) => (
-                      <option key={m}>{m}</option>
+                      <option key={m} value={m}>{t(`attraction.transport${m}`)}</option>
                     ))}
                   </select>
                 </label>
@@ -506,7 +530,7 @@ export default function Attraction() {
                   type="submit"
                   disabled={isPlanningRoute || isLoading}
                 >
-                  {isPlanningRoute ? 'Planning…' : 'Plan Route'}
+                  {isPlanningRoute ? t('attraction.routePlanning') : t('attraction.routePlan')}
                 </button>
               </form>
             )}
@@ -522,25 +546,25 @@ export default function Attraction() {
                 <div className="route-result" aria-live="polite">
                   {routeResult.startName ? (
                     <div>
-                      <span>From</span>
+                      <span>{t('attraction.routeFrom')}</span>
                       <strong>{routeResult.startName}</strong>
                     </div>
                   ) : null}
                   <div>
-                    <span>To</span>
+                    <span>{t('attraction.routeTo')}</span>
                     <strong>{attraction.name}</strong>
                   </div>
                   <div>
-                    <span>Distance</span>
+                    <span>{t('attraction.routeDistance')}</span>
                     <strong>{routeResult.distance}</strong>
                   </div>
                   <div>
-                    <span>Estimated Time</span>
+                    <span>{t('attraction.routeTime')}</span>
                     <strong>{routeResult.estimatedTime}</strong>
                   </div>
                   <div>
-                    <span>Mode</span>
-                    <strong>{routeResult.mode}</strong>
+                    <span>{t('attraction.routeMode')}</span>
+                    <strong>{t(`attraction.transport${routeResult.mode}`)}</strong>
                   </div>
                 </div>
                 <RouteMap route={routeResult.route} />
@@ -549,7 +573,7 @@ export default function Attraction() {
           </section>
 
           <section className="info-panel">
-            <h2>Best Time to Visit</h2>
+            <h2>{t('attraction.bestTimeHeading')}</h2>
             <BestTimeToVisit data={bestTimeToVisit} isLoading={isLoading} />
           </section>
         </div>
