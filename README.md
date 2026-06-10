@@ -1,4 +1,6 @@
-# Travel-Site 🌍
+# Travel-Site 🌍 
+
+![Travel-Site Banner](docs/screenshots/banner.png)
 
 This is a full-stack AI-powered travel planning platform built with React, Supabase, Mapbox and Vercel.
 
@@ -51,3 +53,21 @@ This approach makes the travel planning experience more convenient, visual, and 
 ### Styling
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Custom CSS](https://img.shields.io/badge/Custom_CSS-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+
+
+
+
+## Screenshots
+
+| Home Page | Interactive Globe |
+|---|---|
+| ![Home Page](docs/screenshots/home.png) | ![Interactive Globe](docs/screenshots/Globe.png) |
+
+| Country Details | AI Travel Planner |
+|---|---|
+| ![Country Details](docs/screenshots/contry-detail.png) | ![AI Travel Planner](docs/screenshots/ai-travel%20plan.png) |
+
+| Favorites | Admin Dashboard |
+|---|---|
+| ![Favorites](docs/screenshots/favorite.png) | ![Admin Dashboard](docs/screenshots/admin.png) |
+
