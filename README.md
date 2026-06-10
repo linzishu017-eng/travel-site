@@ -1,5 +1,53 @@
-# Travel Site 🌍
+# Travel-Site 🌍
 
-Travel Site is a full-stack interactive travel planning web application that helps users explore countries, attractions, weather, costs, and multi-stop routes through a modern map-based interface.
+This is a full-stack AI-powered travel planning platform built with React, Supabase, Mapbox and Vercel.
 
-Built with React, Supabase, Leaflet, and Tailwind CSS.
+**Live Demo:** https://travel-site-puce-two.vercel.app/
+
+## Overview
+
+Travel-Site is an interactive travel planning platform. Users can explore contries through a 3D globe interface and discover where destinations are located in the world and also understand neighber countries and geographic regions.
+
+By combining destination discovery, geographic visualization, travel information, and AI-powered trip planning into a single application, Travel Site provides a more engaging and efficient way to explore and plan journeys around the world.
+
+
+
+## Problem
+While exploring travel website to plan my holiday trips, I noticed that most platforms focus on only one part of the travel planning process.
+Some websites provide destination information, while others mainly focus on maps, route planning, weather forecasts, or attraction recommendations. So users have to switch between multiple platform to build their own travel plan.
+
+
+## Solution
+
+Travel-Site integrates destination exploration, geographic visualization, travel information, and AI-assisted trip planning into a single web application.
+Instead of using separate tools for maps, destination research, weather information, and itinerary planning, users can explore countries, view travel-related details, generate trip plans, and save favorite destinations within one platform.
+This approach makes the travel planning experience more convenient, visual, and connected.
+
+
+## Tech Stack
+
+### Frontend
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)
+
+### Backend & Database
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![RLS](https://img.shields.io/badge/RLS-1E293B?style=for-the-badge&logo=supabase&logoColor=3ECF8E)
+
+### Maps & Geospatial
+![Mapbox](https://img.shields.io/badge/Mapbox-000000?style=for-the-badge&logo=mapbox&logoColor=white)
+![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white)
+![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)
+
+### AI & APIs
+![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white)
+![Weather API](https://img.shields.io/badge/Weather_API-0EA5E9?style=for-the-badge&logo=icloud&logoColor=white)
+
+### Deployment
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
+
+### Styling
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Custom CSS](https://img.shields.io/badge/Custom_CSS-1572B6?style=for-the-badge&logo=css3&logoColor=white)
