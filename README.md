@@ -45,7 +45,7 @@ This approach makes the travel planning experience more convenient, visual, and 
 
 ### AI & APIs
 ![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white)
-![Weather API](https://img.shields.io/badge/Weather_API-0EA5E9?style=for-the-badge&logo=icloud&logoColor=white)
+![Open-Meteo](https://img.shields.io/badge/Open--Meteo-0EA5E9?style=for-the-badge&logo=openmeteo&logoColor=white)
 
 ### Deployment
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
@@ -70,4 +70,66 @@ This approach makes the travel planning experience more convenient, visual, and 
 | Favorites | Admin Dashboard |
 |---|---|
 | ![Favorites](docs/screenshots/favorite.png) | ![Admin Dashboard](docs/screenshots/admin.png) |
+
+
+
+## System Architecture 
+
+Travel-Site is built as a React frontend application connected to backend services and external APIs.
+
+
+User
+ |
+React + Vite Frontend
+ |
+ |-- Supabase Auth & PostgreSQL Database
+ |-- Mapbox / Leaflet / OpenStreetMap
+ |-- OpenAI API
+ |-- Weather API
+ |
+Vercel Deployment
+
+Travel-Site is a React single-page application that talks directly to managed backend
+services and external APIs — there is no custom server to maintain. Supabase handles
+authentication and data, mapping libraries render the geographic views, and the OpenAI
+and Weather APIs power trip planning and forecasts. Everything is deployed on Vercel.
+
+```mermaid
+flowchart TD
+    User([👤 User])
+    Frontend["React + Vite Frontend<br/>(React Router · Tailwind CSS)"]
+
+    User --> Frontend
+
+    Frontend --> Supabase["Supabase<br/>Auth + PostgreSQL (RLS)"]
+    Frontend --> Maps["Mapbox · Leaflet · OpenStreetMap<br/>(maps & geospatial)"]
+    Frontend --> OpenAI["OpenAI API<br/>(AI trip planning)"]
+    Frontend --> Weather["Weather API<br/>(forecasts)"]
+
+    Frontend -.deployed on.-> Vercel["▲ Vercel<br/>(hosting & CI/CD)"]
+```
+
+## Future Improvements
+
+Planned improvements for future versions:
+
+- Improve AI itinerary generation with more reliable API handling and more personalized travel preferences
+- Add real flight and hotel booking API integrations
+- Add multi-currency support for travel cost estimation
+- Improve mobile responsiveness and accessibility
+- Add user reviews, ratings, and personal travel notes
+- Improve recommendation logic based on saved destinations and user interests
+- Add more admin tools for managing travel content
+
+
+
+
+
+
+
+
+
+
+
+
 
