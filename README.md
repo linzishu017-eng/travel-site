@@ -69,7 +69,7 @@ This approach makes the travel planning experience more convenient, visual, and 
 
 | Favorites | Admin Dashboard |
 |---|---|
-| ![Favorites](docs/screenshots/favorite.png) | ![Admin Dashboard](docs/screenshots/admin.png) |
+| ![Favorites](docs/screenshots/favorite.png) | ![Admin Dashboard](docs/screenshots/admin.jpeg) |
 
 
 
