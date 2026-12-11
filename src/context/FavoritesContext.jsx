@@ -1,101 +1,74 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useAuth } from './AuthContext'
-import {
-  fetchFavorites,
-  insertFavorite,
-  deleteFavorite,
-} from '../services/favoritesService'
+import { fetchFavorites, insertFavorite, deleteFavorite } from '../services/favoritesService'
 
 const DEFAULT_STATE = { countries: [], attractions: [], hotels: [] }
-
 const FavoritesContext = createContext(null)
+
+function withFavorite(items, type, item, present) {
+  const remaining = items[type].filter((favorite) => String(favorite.id) !== String(item.id))
+  return { ...items, [type]: present ? [...remaining, item] : remaining }
+}
 
 export function FavoritesProvider({ children }) {
   const { user } = useAuth()
-  const [favorites, setFavorites] = useState(DEFAULT_STATE)
+  const userId = user?.id ?? null
+  const session = useMemo(() => ({ userId, pending: new Set() }), [userId])
+  const [snapshot, setSnapshot] = useState(null)
+  const ready = snapshot?.session === session
+  const favorites = ready ? snapshot.items : DEFAULT_STATE
 
-  // Load from Supabase whenever the logged-in user changes.
   useEffect(() => {
-    if (!user) {
-      setFavorites(DEFAULT_STATE)
+    if (!session.userId) return
+    let active = true
+    fetchFavorites(session.userId)
+      .then((items) => { if (active) setSnapshot({ session, items }) })
+      .catch(() => { if (active) setSnapshot({ session, items: DEFAULT_STATE }) })
+    return () => { active = false }
+  }, [session])
+
+  const changeFavorite = useCallback(async (type, item, present) => {
+    if (!session.userId) {
+      alert('Please login to save favorites')
       return
     }
-    fetchFavorites(user.id)
-      .then(setFavorites)
-      .catch(() => {
-        // Silently fail — UI will just show empty favorites.
-      })
-  }, [user?.id])  // eslint-disable-line react-hooks/exhaustive-deps
+    const key = JSON.stringify([type, String(item.id)])
+    if (!ready || session.pending.has(key)) return
+    session.pending.add(key)
 
-  // item shapes:
-  //   country    → { id, name, slug }
-  //   attraction → { id, name, slug }
-  //   hotel      → { id, name, attractionSlug, attractionName }
-  const toggleFavorite = useCallback(
-    (type, item) => {
-      if (!user) {
-        alert('Please login to save favorites')
-        return
-      }
+    const update = (keep) => setSnapshot((current) =>
+      current?.session === session
+        ? { session, items: withFavorite(current.items, type, item, keep) }
+        : current,
+    )
+    update(present)
+    try {
+      if (present) await insertFavorite(session.userId, type, item)
+      else await deleteFavorite(session.userId, type, item.id)
+    } catch {
+      update(!present)
+    } finally {
+      session.pending.delete(key)
+      setSnapshot((current) => current?.session === session ? { ...current } : current)
+    }
+  }, [ready, session])
 
-      const exists = (favorites[type] ?? []).some((f) => f.id === item.id)
-
-      if (exists) {
-        // Optimistic remove
-        setFavorites((prev) => ({
-          ...prev,
-          [type]: (prev[type] ?? []).filter((f) => f.id !== item.id),
-        }))
-        deleteFavorite(user.id, type, item.id).catch(() => {
-          // Revert on failure
-          setFavorites((prev) => ({
-            ...prev,
-            [type]: [...(prev[type] ?? []), item],
-          }))
-        })
-      } else {
-        // Optimistic add
-        setFavorites((prev) => ({
-          ...prev,
-          [type]: [...(prev[type] ?? []), item],
-        }))
-        insertFavorite(user.id, type, item).catch(() => {
-          // Revert on failure
-          setFavorites((prev) => ({
-            ...prev,
-            [type]: (prev[type] ?? []).filter((f) => f.id !== item.id),
-          }))
-        })
-      }
-    },
-    [user, favorites],
-  )
-
-  const isFavorite = useCallback(
-    (type, id) => (favorites[type] ?? []).some((f) => f.id === id),
-    [favorites],
-  )
-
-  const removeFavorite = useCallback(
-    (type, id) => {
-      if (!user) return
-      // Optimistic remove
-      setFavorites((prev) => ({
-        ...prev,
-        [type]: (prev[type] ?? []).filter((f) => f.id !== id),
-      }))
-      deleteFavorite(user.id, type, id).catch(() => {
-        // Re-fetch to restore consistent state
-        fetchFavorites(user.id).then(setFavorites).catch(() => {})
-      })
-    },
-    [user],
-  )
+  const findFavorite = (type, id) =>
+    (favorites[type] ?? []).find((favorite) => String(favorite.id) === String(id))
+  const isFavorite = (type, id) => Boolean(findFavorite(type, id))
+  const isFavoriteBusy = (type, id) =>
+    Boolean(userId) && (!ready || session.pending.has(JSON.stringify([type, String(id)])))
+  const toggleFavorite = (type, item) => {
+    const existing = findFavorite(type, item.id)
+    return changeFavorite(type, existing ?? item, !existing)
+  }
+  const removeFavorite = (type, id) => {
+    const existing = findFavorite(type, id)
+    if (existing) return changeFavorite(type, existing, false)
+  }
 
   return (
-    <FavoritesContext.Provider
-      value={{ favorites, toggleFavorite, isFavorite, removeFavorite }}
-    >
+    <FavoritesContext.Provider value={{ favorites, toggleFavorite, isFavorite, isFavoriteBusy, removeFavorite }}>
       {children}
     </FavoritesContext.Provider>
   )

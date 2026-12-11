@@ -123,7 +123,6 @@ export const BUDGET_LEVELS = {
   uzbekistan:           'low',
   kyrgyzstan:           'low',
   tajikistan:           'low',
-  cambodia:             'low',
   'timor-leste':        'low',
   'papua-new-guinea':   'low',
 }

@@ -11,16 +11,38 @@
 
 // ─── Input limits ─────────────────────────────────────────────────────────────
 
-const MAX_DAYS          = 14
+const MAX_DAYS          = 30
 const MAX_ATTRACTIONS   = 20
 const MAX_REGIONS       = 10
 const MAX_RESTRICT_CHARS = 500
-const OPENAI_TIMEOUT_MS = 28_000   // just under Vercel's 30 s hobby limit
+const OPENAI_TIMEOUT_MS = 28_000
 
 // ─── Cost-controlled model config ────────────────────────────────────────────
 
 const MODEL      = 'gpt-4o-mini'
-const MAX_TOKENS = 4000
+const hasText = (value) => typeof value === 'string' && value.trim().length > 0
+const boundedText = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : ''
+
+function namedList(value, limit) {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, limit).map((item) => boundedText(typeof item === 'string' ? item : item?.name, 120)).filter(Boolean)
+}
+
+// Verify every field rendered by a day card before reporting AI generation as successful.
+function validPlan(plan, days) {
+  const textFields = (object, keys) => keys.every((key) => hasText(object?.[key]))
+  return hasText(plan?.summary) && Array.isArray(plan.days) && plan.days.length === days &&
+    plan.days.every((day, index) => day?.day === index + 1 &&
+      textFields(day, ['title', 'morning', 'afternoon', 'evening', 'transport', 'estimatedCost', 'tips']) &&
+      textFields(day.meals, ['breakfast', 'lunch', 'dinner']) &&
+      (day.stops == null || (Array.isArray(day.stops) && day.stops.every(hasText)))) &&
+    Array.isArray(plan.budgetBreakdown) && plan.budgetBreakdown.length > 0 &&
+    plan.budgetBreakdown.every((item) => textFields(item, ['category', 'amount', 'note']) &&
+      Number.isFinite(item.percentage) && item.percentage >= 0 && item.percentage <= 100) &&
+    Array.isArray(plan.foodHighlights) && plan.foodHighlights.every(hasText) &&
+    textFields(plan.transportInfo, ['fromAirport', 'withinCity', 'dayTrips', 'moneyTip']) &&
+    [plan.seasonalAdvice, plan.bestTimeNote].every((value) => value == null || hasText(value))
+}
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
 
@@ -39,33 +61,26 @@ export default async function handler(req, res) {
   // ── Parse & validate body ───────────────────────────────────────────────
   const body = req.body ?? {}
 
-  const destination            = String(body.destination ?? '').trim()
-  const budgetCurrency         = String(body.budgetCurrency ?? 'USD').trim()
-  const travelStyle            = String(body.travelStyle ?? '').trim()
-  const transportPreference    = String(body.transportPreference ?? 'mixed').trim()
-  const accommodationPreference = String(body.accommodationPreference ?? 'mid').trim()
-  const restrictions           = String(body.restrictions ?? '').slice(0, MAX_RESTRICT_CHARS)
-  const interests              = Array.isArray(body.interests) ? body.interests : []
-  const numDays                = Math.max(1, Math.min(MAX_DAYS, parseInt(body.days, 10) || 5))
-  const budgetAmount           = parseFloat(body.budgetAmount) || null
+  const destination = boundedText(body.destination, 150)
+  const budgetCurrency = /^[A-Z]{3}$/.test(body.budgetCurrency) ? body.budgetCurrency : 'USD'
+  const travelStyle = boundedText(body.travelStyle, 60)
+  const transportPreference = boundedText(body.transportPreference, 60) || 'mixed'
+  const accommodationPreference = boundedText(body.accommodationPreference, 60) || 'mid'
+  const restrictions = boundedText(body.restrictions, MAX_RESTRICT_CHARS)
+  const startingCity = boundedText(body.startingCity, 150)
+  const startDate = /^\d{4}-\d{2}-\d{2}$/.test(body.startDate) ? body.startDate : ''
+  const customInstructions = boundedText(body.freePrompt, 1000)
+  const language = boundedText(body.language, 24) || 'en'
+  const numDays = Number(body.days ?? 5)
+  const budgetAmount = body.budgetAmount == null ? null : Number(body.budgetAmount)
 
-  if (!destination) {
-    return res.status(400).json({ error: 'Destination is required.' })
+  if (!destination || !Number.isInteger(numDays) || numDays < 1 || numDays > MAX_DAYS ||
+      (budgetAmount !== null && (!Number.isFinite(budgetAmount) || budgetAmount <= 0))) {
+    return res.status(400).json({ error: 'Enter a destination, 1–30 whole days and a positive optional budget.' })
   }
-
-  // Trim plannerData to avoid ballooning the prompt
-  const rawAttractions = (body.plannerData?.attractions ?? []).slice(0, MAX_ATTRACTIONS)
-  const rawRegions     = (body.plannerData?.regions     ?? []).slice(0, MAX_REGIONS)
-
-  const attractionNames = rawAttractions
-    .map((a) => (typeof a === 'string' ? a : a.name ?? ''))
-    .filter(Boolean)
-    .join(', ')
-
-  const regionNames = rawRegions
-    .map((r) => (typeof r === 'string' ? r : r.name ?? r))
-    .filter(Boolean)
-    .join(', ')
+  const interests = namedList(body.interests, 12)
+  const attractionNames = namedList(body.plannerData?.attractions, MAX_ATTRACTIONS).join(', ')
+  const regionNames = namedList(body.plannerData?.regions, MAX_REGIONS).join(', ')
 
   const budgetStr = budgetAmount
     ? `${budgetAmount.toLocaleString()} ${budgetCurrency}`
@@ -73,9 +88,29 @@ export default async function handler(req, res) {
 
   const interestsText = interests.length ? interests.join(', ') : 'sightseeing, culture, food'
 
-  // Currency symbol for price hints in the prompt
-  const SYM_MAP = { USD:'$', EUR:'€', GBP:'£', AUD:'A$', CAD:'C$', JPY:'¥', SGD:'S$', CHF:'CHF' }
-  const sym = SYM_MAP[budgetCurrency] ?? '$'
+  const evidence = body.plannerData?.evidence
+  const weather = evidence?.weather
+  const route = evidence?.transport
+  const season = evidence?.season
+  const numberOrNull = (value) => Number.isFinite(value) ? value : null
+  const tripFacts = {
+    weatherStatus: boundedText(weather?.status, 50),
+    forecastLocation: boundedText(weather?.location, 120),
+    forecast: Array.isArray(weather?.days) ? weather.days.slice(0, MAX_DAYS).map((day) => ({
+      date: boundedText(day?.date, 10), lowC: numberOrNull(day?.minC),
+      highC: numberOrNull(day?.maxC), rainPct: numberOrNull(day?.rainPct),
+    })) : [],
+    routeStatus: boundedText(route?.status, 50),
+    routeFrom: boundedText(route?.from, 120),
+    routeTo: boundedText(route?.to, 120),
+    routeMode: boundedText(route?.mode, 40),
+    routeKm: numberOrNull(route?.distanceKm),
+    routeMinutes: numberOrNull(route?.durationMinutes),
+    season: boundedText(season?.summary, 500),
+  }
+
+  // ISO codes distinguish currencies that share a symbol.
+  const sym = budgetCurrency + ' '
 
   // ── Build prompt ────────────────────────────────────────────────────────
   const systemPrompt =
@@ -85,15 +120,14 @@ export default async function handler(req, res) {
   const userPrompt = buildPrompt({
     destination, numDays, budgetStr, travelStyle, interestsText,
     transportPreference, accommodationPreference, restrictions,
-    attractionNames, regionNames, sym,
+    attractionNames, regionNames, sym, startingCity, startDate, customInstructions, language, tripFacts,
   })
 
   // ── Call OpenAI ─────────────────────────────────────────────────────────
   let openAiResponse
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), OPENAI_TIMEOUT_MS)
   try {
-    const controller = new AbortController()
-    const timeoutId  = setTimeout(() => controller.abort(), OPENAI_TIMEOUT_MS)
-
     const fetchRes = await fetch('https://api.openai.com/v1/chat/completions', {
       method:  'POST',
       headers: {
@@ -102,7 +136,7 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model:           MODEL,
-        max_tokens:      MAX_TOKENS,
+        max_tokens:      Math.min(12_000, 1200 + numDays * 360),
         temperature:     0.7,
         response_format: { type: 'json_object' },
         messages: [
@@ -113,19 +147,14 @@ export default async function handler(req, res) {
       signal: controller.signal,
     })
 
-    clearTimeout(timeoutId)
-
     if (!fetchRes.ok) {
-      const errBody = await fetchRes.json().catch(() => ({}))
-      const message = errBody.error?.message ?? `OpenAI HTTP ${fetchRes.status}`
-
       if (fetchRes.status === 429) {
         return res.status(429).json({ error: 'AI rate limit reached. Please try again in a moment.' })
       }
       if (fetchRes.status === 401 || fetchRes.status === 403) {
         return res.status(503).json({ error: 'AI service authentication failed.' })
       }
-      return res.status(502).json({ error: message })
+      return res.status(502).json({ error: 'The itinerary provider could not complete the request.' })
     }
 
     openAiResponse = await fetchRes.json()
@@ -134,16 +163,21 @@ export default async function handler(req, res) {
       return res.status(504).json({ error: 'AI request timed out.' })
     }
     return res.status(502).json({ error: 'Could not reach AI service.' })
+  } finally {
+    clearTimeout(timeoutId)
   }
 
   // ── Parse response ──────────────────────────────────────────────────────
-  const content = openAiResponse.choices?.[0]?.message?.content ?? ''
+  const content = openAiResponse?.choices?.[0]?.message?.content ?? ''
   if (!content) {
     return res.status(502).json({ error: 'Empty response from AI service.' })
   }
 
   try {
     const parsed = JSON.parse(content)
+    if (!validPlan(parsed, numDays)) {
+      return res.status(502).json({ error: 'AI returned an incomplete itinerary.' })
+    }
     return res.status(200).json(parsed)
   } catch {
     return res.status(502).json({ error: 'AI returned invalid JSON.' })
@@ -155,7 +189,7 @@ export default async function handler(req, res) {
 function buildPrompt({
   destination, numDays, budgetStr, travelStyle, interestsText,
   transportPreference, accommodationPreference, restrictions,
-  attractionNames, regionNames, sym,
+  attractionNames, regionNames, sym, startingCity, startDate, customInstructions, language, tripFacts,
 }) {
   const attractionHint = attractionNames
     ? `\n- Known local attractions (incorporate some): ${attractionNames}`
@@ -175,6 +209,14 @@ Trip parameters:
 - Transport: ${transportPreference}
 - Accommodation: ${accommodationPreference}
 - Interests: ${interestsText}${restrictionHint}${attractionHint}${regionHint}
+- Starting location: ${startingCity || 'unspecified'}
+- Start date: ${startDate || 'flexible'}
+- Retrieved conditions and route data: ${JSON.stringify(tripFacts)}
+- Use these facts only where available for the stated dates and locations. Plan outdoor activities around the available forecast, allow time for long transfers, and identify details the traveler should verify.
+- Traveler requests: ${customInstructions || 'none'}
+- Write all descriptive text in the requested language (${language}). Keep known attraction names exactly as provided in the stops array.
+- Keep daily travel realistic for the requested transport. Group nearby visits and avoid presenting unverified schedules or availability as confirmed.
+- Use concise phrases for longer trips and express all prices in ${sym.trim()}.
 
 Return a JSON object with EXACTLY these fields (all required):
 
@@ -185,6 +227,7 @@ Return a JSON object with EXACTLY these fields (all required):
     {
       "day": 1,
       "title": "<theme for the day>",
+      "stops": ["<known attraction name in visiting order, or use an empty array>"],
       "morning": "<morning activity, 1-2 sentences>",
       "afternoon": "<afternoon activity, 1-2 sentences>",
       "evening": "<evening activity, 1-2 sentences>",

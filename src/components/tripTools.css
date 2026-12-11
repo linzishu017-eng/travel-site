@@ -1,0 +1,17 @@
+.trip-tools {
+  margin-block: 1rem;
+  padding: .75rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: .65rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.trip-tools summary { cursor: pointer; font-weight: 600; padding-block: .2rem; }
+.trip-tools ul, .trip-tools ol { padding-inline-start: 1.4rem; }
+.trip-tools li { margin-block: .35rem; }
+.trip-tools p { margin-block: .5rem; }
+.trip-tools__day { margin-block: .35rem; }
+.trip-tools__buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .9rem; margin-block: .45rem; }
+.trip-tools button { padding: .4rem .65rem; font: inherit; cursor: pointer; }
+.trip-tools button:disabled { cursor: wait; }
+.trip-tools :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

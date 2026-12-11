@@ -4,7 +4,7 @@ import { useFavorites } from '../context/FavoritesContext'
 // item: the object to persist (id + display/nav fields)
 // size: 'md' (default) | 'sm'
 export default function FavoriteButton({ type, item, size = 'md' }) {
-  const { isFavorite, toggleFavorite } = useFavorites()
+  const { isFavorite, isFavoriteBusy, toggleFavorite } = useFavorites()
   const saved = isFavorite(type, item.id)
 
   function handleClick(e) {
@@ -18,6 +18,7 @@ export default function FavoriteButton({ type, item, size = 'md' }) {
     <button
       type="button"
       className={`fav-btn fav-btn--${size}${saved ? ' fav-btn--saved' : ''}`}
+      disabled={isFavoriteBusy(type, item.id)}
       onClick={handleClick}
       aria-label={saved ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
       aria-pressed={saved}

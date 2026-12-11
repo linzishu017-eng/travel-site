@@ -159,8 +159,8 @@ export async function insertAttraction(attraction) {
     region_id: attraction.regionId || null,
     name: attraction.name,
     slug: attraction.slug,
-    latitude: attraction.latitude || null,
-    longitude: attraction.longitude || null,
+    latitude: attraction.latitude ?? null,
+    longitude: attraction.longitude ?? null,
     description: attraction.description || null,
     image_url: attraction.imageUrl || null,
   })
@@ -181,8 +181,8 @@ export async function updateAttraction(id, data) {
       region_id: data.regionId || null,
       name: data.name,
       slug: data.slug,
-      latitude: data.latitude || null,
-      longitude: data.longitude || null,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
       description: data.description || null,
       image_url: data.imageUrl || null,
     })

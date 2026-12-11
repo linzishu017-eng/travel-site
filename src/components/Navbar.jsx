@@ -1,5 +1,6 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useMatch, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import './discovery.css'
 import SearchBox from './SearchBox'
 import LanguageSwitcher from './LanguageSwitcher'
 import { useAuth } from '../context/AuthContext'
@@ -7,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 export default function Navbar() {
   const { user, role, signOut } = useAuth()
   const navigate = useNavigate()
+  const isHome = useMatch('/')
   const { t } = useTranslation()
 
   async function handleSignOut() {
@@ -20,11 +22,11 @@ export default function Navbar() {
         Travel Site
       </NavLink>
 
-      <div className="navbar__search">
+      <div className={isHome ? 'navbar__search' : 'navbar__search navbar__search--mobile'}>
         <SearchBox variant="navbar" />
       </div>
 
-      <nav className="navbar__links" aria-label="Primary navigation">
+      <nav className="navbar__links" aria-label={t('discovery.navigation')}>
         <NavLink
           to="/"
           end

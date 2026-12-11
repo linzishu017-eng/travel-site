@@ -352,6 +352,60 @@
     "routeDestPopup": "Ziel"
   },
   "common": {
-    "loading": "Seite wird geladen…"
+    "loading": "Seite wird geladen…",
+    "costFxLoading": "Wechselkurse werden aktualisiert…",
+    "costFxUnavailable": "Aktuelle Kurse sind nicht verfügbar. Es gilt der oben datierte Kurs.",
+    "costFxRetry": "Erneut versuchen"
+  },
+  "discovery": {
+    "heading": "Reiseziele entdecken",
+    "fromFavorites": "Nach meinen Favoriten",
+    "landmarks": "Wahrzeichen",
+    "relatedPlace": "Ähnlich wie {{place}}",
+    "relatedCountry": "In derselben Region wie {{country}}",
+    "emptyFiltered": "Keine weiteren Reiseziele passen zu diesem Interesse.",
+    "chooseInterest": "Wähle ein Interesse oder speichere einen Ort als Favoriten, um Vorschläge zu erhalten.",
+    "navigation": "Hauptnavigation",
+    "search": "Länder und Sehenswürdigkeiten suchen",
+    "clear": "Suche löschen",
+    "results": "Suchergebnisse",
+    "searching": "Suche läuft…",
+    "noResults": "Keine Ergebnisse gefunden."
+  },
+  "offers": {
+    "title": "Flüge und Unterkünfte"
+  },
+  "tripTools": {
+    "prefsSaved": "Präferenzen auf diesem Gerät gespeichert.",
+    "prefsCleared": "Gespeicherte Präferenzen gelöscht.",
+    "prefsApplied": "Präferenzen übernommen.",
+    "storageUnavailable": "Dieser Browser konnte die Präferenzen nicht speichern.",
+    "preferences": "Reisepräferenzen auf diesem Gerät",
+    "remember": "Diese Präferenzen speichern",
+    "apply": "Gespeicherte Präferenzen anwenden",
+    "forget": "Präferenzen löschen",
+    "prefsScope": "Währung, Reisestil, Verkehrsmittel, Unterkunft und Interessen.",
+    "mapboxEstimate": "Routenschätzung von Mapbox",
+    "straight": "Luftlinie",
+    "directions": "Wegbeschreibung öffnen",
+    "checking": "Wird geprüft…",
+    "lookup": "Route prüfen",
+    "noLiveRoute": "Der Routenanbieter konnte die Strecke nicht bestätigen.",
+    "noDate": "Wähle Reisedaten, um die Vorhersage abzurufen.",
+    "noLocation": "Es wurde kein Ort für die Vorhersage gefunden.",
+    "outOfRange": "Diese Daten liegen außerhalb des Vorhersagezeitraums.",
+    "invalidDate": "Das Startdatum ist ungültig.",
+    "noForecast": "Die Wettervorhersage ist derzeit nicht verfügbar.",
+    "partial": "Die Vorhersage deckt einen Teil der Reise ab.",
+    "heading": "Routenprüfung und Reisequellen",
+    "attractions": "Sehenswürdigkeiten",
+    "forecast": "Wettervorhersage",
+    "rain": "Regenwahrscheinlichkeit",
+    "season": "Saisonhinweise",
+    "sample": "Beispielroute",
+    "day": "Tag",
+    "suggested": "Empfohlene Reihenfolge der Stopps",
+    "transfer": "Anreise vom letzten Stopp des Vortags",
+    "revised": "Die Reihenfolge wurde für weniger Umwege angepasst."
   }
 }

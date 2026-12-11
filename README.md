@@ -8,7 +8,7 @@ This is a full-stack AI-powered travel planning platform built with React, Supab
 
 ## Overview
 
-Travel-Site is an interactive travel planning platform. Users can explore contries through a 3D globe interface and discover where destinations are located in the world and also understand neighber countries and geographic regions.
+Travel-Site is an interactive travel planning platform. Users can explore countries through a 3D globe interface and discover where destinations are located in the world and also understand neighboring countries and geographic regions.
 
 By combining destination discovery, geographic visualization, travel information, and AI-powered trip planning into a single application, Travel Site provides a more engaging and efficient way to explore and plan journeys around the world.
 
@@ -73,63 +73,26 @@ This approach makes the travel planning experience more convenient, visual, and 
 
 
 
-## System Architecture 
+## How trip planning works
 
-Travel-Site is built as a React frontend application connected to backend services and external APIs.
+A traveller chooses a destination, dates, interests, transport and budget. The planner retrieves matching attractions from Supabase and the bundled destination catalogue. It checks Open-Meteo for the trip dates at a named location and can request a walking or driving route from Mapbox. The itinerary shows which dates and transfers have source data. Public transport links open directions for the traveller to check.
 
+The browser sends the travel request and retrieved context to the Vercel function in `api/generate-itinerary.js`. The function calls OpenAI with the server-side API key and validates the response. When that service is unavailable, the planner can generate a labelled local itinerary. A lazily loaded LangGraph.js workflow runs generation, fallback, route checks and the final review. Route checks identify long transfers and geographic backtracking. The planner can revise flexible stops while retaining time-sensitive visits. It saves the route and source details with the itinerary and includes them in its exports.
 
-User
- |
-React + Vite Frontend
- |
- |-- Supabase Auth & PostgreSQL Database
- |-- Mapbox / Leaflet / OpenStreetMap
- |-- OpenAI API
- |-- Weather API
- |
-Vercel Deployment
+## Run locally
 
-Travel-Site is a React single-page application that talks directly to managed backend
-services and external APIs — there is no custom server to maintain. Supabase handles
-authentication and data, mapping libraries render the geographic views, and the OpenAI
-and Weather APIs power trip planning and forecasts. Everything is deployed on Vercel.
+Use Node.js 22.12 or newer and install dependencies with `npm ci`. Copy `.env.example` to `.env.local` and set the values for the services you want to use. Run `npm run dev` for the frontend, or `vercel dev` for a local frontend with serverless API routes. Use `npm run build` to create the production bundle.
 
-```mermaid
-flowchart TD
-    User([👤 User])
-    Frontend["React + Vite Frontend<br/>(React Router · Tailwind CSS)"]
+Apply the SQL files in `supabase/` to your own Supabase project. Start with `schema.sql`, then apply `profiles.sql`, `user_favorites.sql` and `saved_trips.sql` for the existing account features. The following additions have separate setup steps.
 
-    User --> Frontend
+| Feature | Setup and data |
+| --- | --- |
+| AI itinerary | Set `OPENAI_API_KEY` in the server environment. The local planner also works with the bundled catalogue. |
+| Weather and routes | Open-Meteo provides forecast dates. Set `VITE_MAPBOX_TOKEN` to enable provider estimates for walking and driving. |
+| Trip estimates | Ten display currencies. The estimator shows the reference date and source, and labels the fallback when the rate service is unavailable. |
+| Reviews and personal notes | Apply [destination_feedback.sql](supabase/destination_feedback.sql). Ratings and review text are public. Each signed-in traveller can manage their own private note. |
+| Flight and stay offers | Follow the [offer search setup](docs/travel-offers.md) for the quota migration and server-only Duffel token. The page searches offers and shows test-mode prices when configured for testing. |
 
-    Frontend --> Supabase["Supabase<br/>Auth + PostgreSQL (RLS)"]
-    Frontend --> Maps["Mapbox · Leaflet · OpenStreetMap<br/>(maps & geospatial)"]
-    Frontend --> OpenAI["OpenAI API<br/>(AI trip planning)"]
-    Frontend --> Weather["Weather API<br/>(forecasts)"]
+## Verification
 
-    Frontend -.deployed on.-> Vercel["▲ Vercel<br/>(hosting & CI/CD)"]
-```
-
-## Future Improvements
-
-Planned improvements for future versions:
-
-- Improve AI itinerary generation with more reliable API handling and more personalized travel preferences
-- Add real flight and hotel booking API integrations
-- Add multi-currency support for travel cost estimation
-- Improve mobile responsiveness and accessibility
-- Add user reviews, ratings, and personal travel notes
-- Improve recommendation logic based on saved destinations and user interests
-- Add more admin tools for managing travel content
-
-
-
-
-
-
-
-
-
-
-
-
-
+Run `node --test tests/*.test.js tests/*.test.mjs` for planner and route regressions. The browser smoke test in `tests/planner-smoke.mjs` exercises preference persistence, offline itinerary generation and mobile destination search against a running preview. The SQL fixture in `tests/destination-feedback.psql` checks data permissions in a disposable PostgreSQL database.

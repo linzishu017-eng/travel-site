@@ -1,0 +1,70 @@
+.destination-feedback {
+  margin-block: 1.5rem;
+}
+
+.destination-feedback__reviews {
+  display: grid;
+  gap: .85rem;
+  list-style: none;
+  padding: 0;
+}
+
+.destination-feedback__reviews p {
+  margin: .25rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.destination-feedback__editors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin-block-start: 1rem;
+}
+
+.destination-feedback fieldset {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  margin: 0;
+  padding: .85rem;
+  border: 1px solid currentColor;
+  border-radius: .55rem;
+}
+
+.destination-feedback legend {
+  font-weight: 650;
+  padding-inline: .3rem;
+}
+
+.destination-feedback label {
+  display: grid;
+  gap: .25rem;
+}
+
+.destination-feedback textarea, .destination-feedback select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .45rem;
+  font: inherit;
+}
+
+.destination-feedback textarea {
+  resize: vertical;
+}
+
+.destination-feedback__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.destination-feedback button {
+  padding: .5rem .8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.destination-feedback button:disabled {
+  cursor: default;
+}

@@ -1,28 +1,9 @@
 // costEstimator.js
 // Pure calculation logic for the trip cost estimator.
-// All base costs are in USD; currencies are converted via static rates.
-// No live APIs — estimates are intentionally approximate.
-
+// Base daily costs are in USD. Pass a provider quote when converting a trip.
 import { BUDGET_LEVELS } from '../data/countryCostProfiles'
-
-// ─── Currency tables ────────────────────────────────────────────────────────
-
-/** Currencies supported in the estimator UI. */
-export const ESTIMATOR_CURRENCIES = ['USD', 'EUR', 'GBP', 'MYR', 'CNY', 'JPY']
-
-/** Static exchange rates relative to 1 USD. */
-export const EXCHANGE_RATES = {
-  USD: 1,
-  EUR: 0.92,
-  GBP: 0.79,
-  MYR: 4.72,
-  CNY: 7.23,
-  JPY: 149,
-  AUD: 1.53,
-  CAD: 1.36,
-  SGD: 1.34,
-  CHF: 0.90,
-}
+import { EXCHANGE_RATES } from '../services/exchangeRates'
+export { EXCHANGE_RATES, ESTIMATOR_CURRENCIES } from '../services/exchangeRates'
 
 /** Currency symbols / prefixes. */
 export const CURRENCY_SYMBOLS = {
@@ -64,13 +45,12 @@ const TIER_DAILY = {
   },
 }
 
-// ─── Daily range strings for the Country page card (USD, no calculation) ────
-
+// USD ranges per person, per day. A single bound represents an open upper end.
 const DAILY_RANGES = {
-  low:       { budget: '25–45',    midRange: '60–100',   luxury: '150+'  },
-  medium:    { budget: '40–65',    midRange: '90–140',   luxury: '220+'  },
-  high:      { budget: '70–120',   midRange: '150–250',  luxury: '350+'  },
-  'very-high': { budget: '120–180', midRange: '250–400', luxury: '500+'  },
+  low:         { budget: [25, 45],   midRange: [60, 100],  luxury: [150] },
+  medium:      { budget: [40, 65],   midRange: [90, 140],  luxury: [220] },
+  high:        { budget: [70, 120],  midRange: [150, 250], luxury: [350] },
+  'very-high': { budget: [120, 180], midRange: [250, 400], luxury: [500] },
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -92,9 +72,10 @@ function activityMultiplier(travelStyle) {
 }
 
 /** Format a number with the appropriate currency symbol. */
-export function formatCost(amount, currency) {
-  const symbol = CURRENCY_SYMBOLS[currency] ?? '$'
-  return `${symbol}${Math.round(amount).toLocaleString()}`
+export function formatCost(amount, currency = 'USD', locale) {
+  return new Intl.NumberFormat(locale, {
+    style: 'currency', currency, maximumFractionDigits: 0, minimumFractionDigits: 0,
+  }).format(amount)
 }
 
 // ─── Main estimator ─────────────────────────────────────────────────────────
@@ -109,12 +90,11 @@ export function formatCost(amount, currency) {
  * @param {string} currency      ISO currency code
  * @returns {{ breakdown, total, dailyAverage, tier, numDays }}
  */
-export function estimateTripCost(slug, days, travelStyle, accommodation, currency) {
+export function estimateTripCost(slug, days, travelStyle, accommodation, currency, fxRate = EXCHANGE_RATES[currency] ?? 1) {
   const numDays  = Math.max(1, parseInt(days, 10) || 5)
   const level    = BUDGET_LEVELS[slug] ?? 'medium'
   const tier     = resolveTier(travelStyle, accommodation)
   const actMult  = activityMultiplier(travelStyle)
-  const fxRate   = EXCHANGE_RATES[currency] ?? 1
   const daily    = TIER_DAILY[level][tier]
 
   // Compute daily totals with any activity adjustment
@@ -160,13 +140,11 @@ export function estimateTripCost(slug, days, travelStyle, accommodation, currenc
 
 // ─── Country page ranges ─────────────────────────────────────────────────────
 
-/**
- * Return human-readable daily cost range strings for a country.
- * Always displayed in USD for the Country page card.
- *
- * @returns {{ budget: string, midRange: string, luxury: string }}
- */
-export function getDailyRanges(slug) {
-  const level  = BUDGET_LEVELS[slug] ?? 'medium'
-  return DAILY_RANGES[level]
+/** Omitting a currency preserves the original, unformatted USD range strings. */
+export function getDailyRanges(slug, currency, rate = EXCHANGE_RATES[currency] ?? 1, locale) {
+  const ranges = DAILY_RANGES[BUDGET_LEVELS[slug] ?? 'medium']
+  const format = (value) => currency ? formatCost(value * rate, currency, locale) : String(value)
+  return Object.fromEntries(Object.entries(ranges).map(([tier, [low, high]]) => [
+    tier, high === undefined ? `${format(low)}+` : `${format(low)}–${format(high)}`,
+  ]))
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { hasSupabase } from '../../config/supabase'
 import { COUNTRIES_DATASET } from '../../data/countriesDataset'
 import curatedAttractions, { getCuratedCountrySlugs } from '../../data/curatedAttractions'
@@ -88,32 +88,15 @@ const ALL_REGIONS = [
 ]
 
 function CountriesImportTab({ supabaseCountries, onCountryAdded }) {
-  // Build a set of slugs that already exist in Supabase for fast lookup.
-  const existingSlugs = useMemo(
-    () => new Set(supabaseCountries.map((c) => c.slug)),
-    [supabaseCountries],
-  )
-
-  // Enrich dataset entries with selection state and existing flag.
-  const [items, setItems] = useState(() =>
-    COUNTRIES_DATASET.map((c) => ({
-      ...c,
-      isExisting: existingSlugs.has(c.slug),
-      selected: false,
-    })),
-  )
-
-  // Re-sync existing flags when supabaseCountries changes.
-  useEffect(() => {
-    setItems((prev) =>
-      prev.map((item) => ({
-        ...item,
-        isExisting: existingSlugs.has(item.slug),
-        // Deselect items that are now existing.
-        selected: existingSlugs.has(item.slug) ? false : item.selected,
-      })),
-    )
-  }, [existingSlugs])
+  const [selected, setSelected] = useState(() => new Set())
+  const [confirmed, setConfirmed] = useState(() => new Set())
+  const items = useMemo(() => {
+    const existingSlugs = new Set(supabaseCountries.map((c) => c.slug))
+    return COUNTRIES_DATASET.map((country) => {
+      const isExisting = existingSlugs.has(country.slug) || confirmed.has(country.slug)
+      return { ...country, isExisting, selected: !isExisting && selected.has(country.slug) }
+    })
+  }, [supabaseCountries, confirmed, selected])
 
   const [filterText, setFilterText] = useState('')
   const [filterRegion, setFilterRegion] = useState('All')
@@ -135,30 +118,28 @@ function CountriesImportTab({ supabaseCountries, onCountryAdded }) {
 
   const newCount = useMemo(() => items.filter((i) => !i.isExisting).length, [items])
   const existingCount = useMemo(() => items.filter((i) => i.isExisting).length, [items])
-  const selectedIds = useMemo(() => new Set(items.filter((i) => i.selected).map((i) => i.slug)), [items])
-  const selectedCount = selectedIds.size
+  const selectedCount = items.filter((item) => item.selected).length
 
   function toggleItem(slug) {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.slug === slug && !item.isExisting
-          ? { ...item, selected: !item.selected }
-          : item,
-      ),
-    )
+    setSelected((previous) => {
+      const next = new Set(previous)
+      if (next.has(slug)) next.delete(slug)
+      else next.add(slug)
+      return next
+    })
   }
 
   function toggleAll() {
-    const newVisible = filtered.filter((i) => !i.isExisting)
-    const allSelected = newVisible.every((i) => selectedIds.has(i.slug))
-    const visibleSlugs = new Set(newVisible.map((i) => i.slug))
-    setItems((prev) =>
-      prev.map((item) =>
-        visibleSlugs.has(item.slug)
-          ? { ...item, selected: !allSelected }
-          : item,
-      ),
-    )
+    const newVisible = filtered.filter((item) => !item.isExisting)
+    const remove = newVisible.every((item) => item.selected)
+    setSelected((previous) => {
+      const next = new Set(previous)
+      for (const item of newVisible) {
+        if (remove) next.delete(item.slug)
+        else next.add(item.slug)
+      }
+      return next
+    })
   }
 
   async function handleImport() {
@@ -186,17 +167,20 @@ function CountriesImportTab({ supabaseCountries, onCountryAdded }) {
         failed.push(item.name)
         if (!firstErrorMsg) firstErrorMsg = error
         console.error('[Import Countries] failed:', item.name, error)
-      } else if (!isNew) {
-        skipped.push(item.name)
-        setItems((prev) =>
-          prev.map((p) => (p.slug === item.slug ? { ...p, isExisting: true, selected: false } : p)),
-        )
       } else {
-        imported.push({ id, name: item.name, slug: item.slug, code: item.iso3 })
-        setItems((prev) =>
-          prev.map((p) => (p.slug === item.slug ? { ...p, isExisting: true, selected: false } : p)),
-        )
-        onCountryAdded({ id, name: item.name, slug: item.slug, code: item.iso3 })
+        setConfirmed((previous) => new Set(previous).add(item.slug))
+        setSelected((previous) => {
+          const next = new Set(previous)
+          next.delete(item.slug)
+          return next
+        })
+        if (isNew) {
+          const country = { id, name: item.name, slug: item.slug, code: item.iso3 }
+          imported.push(country)
+          onCountryAdded(country)
+        } else {
+          skipped.push(item.name)
+        }
       }
     }
 
@@ -220,7 +204,7 @@ function CountriesImportTab({ supabaseCountries, onCountryAdded }) {
   const visibleNewCount = filtered.filter((i) => !i.isExisting).length
   const visibleSelectedCount = filtered.filter((i) => i.selected).length
   const allVisibleNewSelected =
-    visibleNewCount > 0 && filtered.filter((i) => !i.isExisting).every((i) => selectedIds.has(i.slug))
+    visibleNewCount > 0 && visibleSelectedCount === visibleNewCount
 
   return (
     <div>
@@ -386,14 +370,13 @@ export default function DataImportSection({
       .map((c) => ({ name: c.name, slug: c.slug, code: c.iso3, iso2: c.iso2, iso3: c.iso3 }))
   }, [])
 
-  // Built-in country list, filtered per tab + source
-  const dropdownCountries =
-    activeTab === 'regions'
-      ? getRegionImportableCountries()
-      : attractionSource === 'curated'
-        ? curatedDropdownCountries
-        : getAllImportableCountries()
+  function countriesFor(tab, source) {
+    if (tab === 'regions') return getRegionImportableCountries()
+    return source === 'curated' ? curatedDropdownCountries : getAllImportableCountries()
+  }
 
+  const dropdownCountries = countriesFor(activeTab, attractionSource)
+  const selectionVersion = useRef(0)
   const [selectedSlug, setSelectedSlug] = useState(
     () => getRegionImportableCountries()[0]?.slug ?? '',
   )
@@ -427,58 +410,27 @@ export default function DataImportSection({
     [supabaseCountries],
   )
 
-  // When tab changes, keep selection valid and reset all state
-  useEffect(() => {
-    if (activeTab === 'countries') return // Countries tab manages its own state
-
-    const available =
-      activeTab === 'regions'
-        ? getRegionImportableCountries()
-        : attractionSource === 'curated'
-          ? curatedDropdownCountries
-          : getAllImportableCountries()
-
-    if (!available.find((c) => c.slug === selectedSlug)) {
-      setSelectedSlug(available[0]?.slug ?? '')
+  function changeSelection(tab, source, slug) {
+    if (tab === activeTab && source === attractionSource && slug === selectedSlug) return
+    selectionVersion.current++
+    setActiveTab(tab)
+    setAttractionSource(source)
+    if (tab !== 'countries') {
+      const countries = countriesFor(tab, source)
+      setSelectedSlug(countries.some((country) => country.slug === slug) ? slug : countries[0]?.slug ?? '')
     }
-
     setPreview([])
     setStatus('idle')
     setStatusMessage('')
     setRegionId('')
     setSearchRegion('')
-  }, [activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // When attraction source changes, reset preview and update country selection
-  useEffect(() => {
-    if (activeTab !== 'attractions') return
-    setPreview([])
-    setStatus('idle')
-    setStatusMessage('')
-    setRegionId('')
-    setSearchRegion('')
-    const available = attractionSource === 'curated'
-      ? curatedDropdownCountries
-      : getAllImportableCountries()
-    if (!available.find((c) => c.slug === selectedSlug)) {
-      setSelectedSlug(available[0]?.slug ?? '')
-    }
-  }, [attractionSource]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // When country changes, reset preview and region state
-  useEffect(() => {
-    if (activeTab === 'countries') return
-    setPreview([])
-    setStatus('idle')
-    setStatusMessage('')
-    setRegionId('')
-    setSearchRegion('')
-  }, [selectedSlug, activeTab])
+  }
 
   // ── Fetch preview ──────────────────────────────────────────────────────────
 
   async function handleFetch() {
     if (!selectedCountry) return
+    const version = selectionVersion.current
     setStatus('loading')
     setStatusMessage('')
     setPreview([])
@@ -550,6 +502,7 @@ export default function DataImportSection({
         setStatus('preview')
       } else {
         const items = await fetchAttractionsFromOSM(selectedCountry, searchRegion)
+        if (version !== selectionVersion.current) return
 
         if (items.length === 0) {
           setStatus('error')
@@ -577,6 +530,7 @@ export default function DataImportSection({
         setStatus('preview')
       }
     } catch (err) {
+      if (version !== selectionVersion.current) return
       console.error('[OSM fetch]', err)
       setStatus('error')
       // err.message already contains actionable guidance from importService;
@@ -609,6 +563,7 @@ export default function DataImportSection({
   async function handleImport() {
     const toImport = preview.filter((p) => p.selected && !p.alreadyExists)
     if (toImport.length === 0 || !selectedCountry) return
+    const version = selectionVersion.current
 
     setStatus('importing')
     setStatusMessage('')
@@ -622,6 +577,7 @@ export default function DataImportSection({
         code: selectedCountry.code,
       })
       if (error) {
+        if (version !== selectionVersion.current) return
         setStatus('error')
         setStatusMessage(`Could not create country "${selectedCountry.name}" in Supabase: ${error}`)
         return
@@ -741,8 +697,8 @@ export default function DataImportSection({
     } else {
       // OSM: resolve the batch region once before the loop.
       // If the user left the dropdown empty, fall back to "General".
-      let batchRegionId = null
-      let batchRegionName = ''
+      let batchRegionId
+      let batchRegionName
       let batchIsGeneralFallback = false
 
       if (regionId) {
@@ -802,6 +758,8 @@ export default function DataImportSection({
       if (newlyCreatedRegions.length > 0) onRegionsAdded(newlyCreatedRegions)
       if (imported.length > 0) onAttractionsAdded(imported)
     }
+
+    if (version !== selectionVersion.current) return
 
     // ── Build result message ──────────────────────────────────────────────────
 
@@ -890,7 +848,7 @@ export default function DataImportSection({
             role="tab"
             aria-selected={activeTab === tab.id}
             className={`import-tab${activeTab === tab.id ? ' import-tab--active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => changeSelection(tab.id, attractionSource, selectedSlug)}
           >
             {tab.label}
           </button>
@@ -920,7 +878,7 @@ export default function DataImportSection({
                   <button
                     type="button"
                     className={`import-source-btn${attractionSource === 'curated' ? ' import-source-btn--active' : ''}`}
-                    onClick={() => setAttractionSource('curated')}
+                    onClick={() => changeSelection(activeTab, 'curated', selectedSlug)}
                     disabled={isLoading || isImporting}
                   >
                     Curated Dataset
@@ -928,7 +886,7 @@ export default function DataImportSection({
                   <button
                     type="button"
                     className={`import-source-btn${attractionSource === 'osm' ? ' import-source-btn--active' : ''}`}
-                    onClick={() => setAttractionSource('osm')}
+                    onClick={() => changeSelection(activeTab, 'osm', selectedSlug)}
                     disabled={isLoading || isImporting}
                   >
                     OpenStreetMap / Overpass
@@ -949,7 +907,7 @@ export default function DataImportSection({
                 </span>
                 <select
                   value={selectedSlug}
-                  onChange={(e) => setSelectedSlug(e.target.value)}
+                  onChange={(e) => changeSelection(activeTab, attractionSource, e.target.value)}
                   disabled={isLoading || isImporting}
                 >
                   {dropdownCountries.map((c) => (

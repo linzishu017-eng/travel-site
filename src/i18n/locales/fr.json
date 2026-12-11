@@ -352,6 +352,60 @@
     "routeDestPopup": "Destination"
   },
   "common": {
-    "loading": "Chargement de la page…"
+    "loading": "Chargement de la page…",
+    "costFxLoading": "Actualisation du taux…",
+    "costFxUnavailable": "Le taux actuel est indisponible. Le calcul utilise le taux daté ci-dessus.",
+    "costFxRetry": "Réessayer"
+  },
+  "discovery": {
+    "heading": "Découvrir des destinations",
+    "fromFavorites": "Selon mes favoris",
+    "landmarks": "Sites emblématiques",
+    "relatedPlace": "Du même type que {{place}}",
+    "relatedCountry": "Dans la même région que {{country}}",
+    "emptyFiltered": "Aucune autre destination ne correspond à ce centre d’intérêt.",
+    "chooseInterest": "Choisissez un centre d’intérêt ou ajoutez un lieu aux favoris pour obtenir des suggestions.",
+    "navigation": "Navigation principale",
+    "search": "Rechercher des pays et des attractions",
+    "clear": "Effacer la recherche",
+    "results": "Résultats de recherche",
+    "searching": "Recherche en cours…",
+    "noResults": "Aucun résultat."
+  },
+  "offers": {
+    "title": "Vols et hébergements"
+  },
+  "tripTools": {
+    "prefsSaved": "Préférences enregistrées sur cet appareil.",
+    "prefsCleared": "Préférences enregistrées effacées.",
+    "prefsApplied": "Préférences appliquées.",
+    "storageUnavailable": "Ce navigateur n’a pas pu enregistrer les préférences.",
+    "preferences": "Préférences de voyage sur cet appareil",
+    "remember": "Mémoriser ces préférences",
+    "apply": "Appliquer les préférences enregistrées",
+    "forget": "Effacer les préférences",
+    "prefsScope": "Devise, style de voyage, transports, hébergement et centres d’intérêt.",
+    "mapboxEstimate": "Estimation d’itinéraire de Mapbox",
+    "straight": "distance à vol d’oiseau",
+    "directions": "Ouvrir l’itinéraire",
+    "checking": "Vérification…",
+    "lookup": "Vérifier le trajet",
+    "noLiveRoute": "Le service d’itinéraires n’a pas pu confirmer ce trajet.",
+    "noDate": "Choisissez les dates du voyage pour consulter les prévisions.",
+    "noLocation": "Le lieu des prévisions n’a pas pu être identifié.",
+    "outOfRange": "Ces dates dépassent la période couverte par les prévisions.",
+    "invalidDate": "La date de début est invalide.",
+    "noForecast": "Les prévisions météo sont indisponibles.",
+    "partial": "Les prévisions couvrent une partie du voyage.",
+    "heading": "Vérification des trajets et sources de voyage",
+    "attractions": "Sites à visiter",
+    "forecast": "Prévisions météo",
+    "rain": "Probabilité de pluie",
+    "season": "Guide des saisons",
+    "sample": "Exemple d’itinéraire",
+    "day": "Jour",
+    "suggested": "Ordre de visite suggéré",
+    "transfer": "Trajet depuis la dernière étape de la veille",
+    "revised": "L’ordre des visites a été ajusté pour limiter les retours en arrière."
   }
 }

@@ -1,0 +1,130 @@
+-- Requires psql and an empty, disposable PostgreSQL 15+ database owned by the
+-- test runner. Refuse to bootstrap fixtures in a Supabase project.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+  IF to_regnamespace('auth') IS NOT NULL
+     OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon', 'authenticated'))
+     OR EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public') THEN
+    RAISE EXCEPTION 'Run this test only in a fresh disposable PostgreSQL instance';
+  END IF;
+END;
+$$;
+
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+GRANT USAGE ON SCHEMA auth TO authenticated;
+COMMIT;
+
+\ir ../supabase/destination_feedback.sql
+\ir ../supabase/destination_feedback.sql
+
+BEGIN;
+INSERT INTO auth.users VALUES
+  ('10000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000002');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+INSERT INTO public.destination_reviews (user_id, country_slug, rating, body)
+  VALUES (auth.uid(), 'japan', 4, 'Public review');
+INSERT INTO public.destination_notes (user_id, country_slug, body)
+  VALUES (auth.uid(), 'japan', 'Private note');
+INSERT INTO public.destination_reviews (user_id, country_slug, rating, body)
+  VALUES (auth.uid(), 'japan', 5, 'Revised public review')
+  ON CONFLICT (user_id, country_slug) DO UPDATE SET
+    rating = excluded.rating, body = excluded.body, user_id = excluded.user_id, country_slug = excluded.country_slug
+  RETURNING country_slug;
+INSERT INTO public.destination_notes (user_id, country_slug, body)
+  VALUES (auth.uid(), 'japan', 'My revised note')
+  ON CONFLICT (user_id, country_slug) DO UPDATE SET
+    body = excluded.body, user_id = excluded.user_id, country_slug = excluded.country_slug
+  RETURNING country_slug;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.destination_reviews WHERE rating = 5) <> 1
+     OR (SELECT count(*) FROM public.destination_notes WHERE body = 'My revised note') <> 1 THEN
+    RAISE EXCEPTION 'Owner did not read back their changes';
+  END IF;
+END;
+$$;
+
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.destination_notes) OR EXISTS (SELECT 1 FROM public.destination_reviews) THEN
+    RAISE EXCEPTION 'Another account can read owner-only rows';
+  END IF;
+  UPDATE public.destination_notes SET body = 'Forbidden' WHERE country_slug = 'japan';
+  IF FOUND THEN RAISE EXCEPTION 'Another account can change a note'; END IF;
+  DELETE FROM public.destination_reviews WHERE country_slug = 'japan';
+  IF FOUND THEN RAISE EXCEPTION 'Another account can delete a review'; END IF;
+  BEGIN
+    INSERT INTO public.destination_reviews (user_id, country_slug, rating)
+      VALUES ('10000000-0000-4000-8000-000000000001', 'france', 5);
+    RAISE EXCEPTION 'Review ownership can be spoofed';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO public.destination_notes (user_id, country_slug, body)
+      VALUES ('10000000-0000-4000-8000-000000000001', 'france', 'Forbidden');
+    RAISE EXCEPTION 'Note ownership can be spoofed';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO public.destination_reviews (user_id, country_slug, rating)
+      VALUES (auth.uid(), 'france', 6);
+    RAISE EXCEPTION 'Out-of-range rating accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END;
+$$;
+
+RESET ROLE;
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.public_destination_reviews WHERE country_slug = 'japan'
+        AND rating = 5 AND body = 'Revised public review') <> 1 THEN
+    RAISE EXCEPTION 'Guest cannot read the public review';
+  END IF;
+  IF (SELECT array_agg(column_name::text ORDER BY ordinal_position) FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'public_destination_reviews')
+      IS DISTINCT FROM ARRAY['id', 'country_slug', 'rating', 'body', 'created_at']::text[] THEN
+    RAISE EXCEPTION 'Unexpected public review fields';
+  END IF;
+  IF has_table_privilege(current_user, 'public.destination_notes', 'SELECT')
+      OR has_table_privilege(current_user, 'public.destination_reviews', 'SELECT')
+      OR has_table_privilege(current_user, 'public.public_destination_reviews', 'UPDATE')
+      OR has_table_privilege(current_user, 'public.public_destination_reviews', 'INSERT')
+      OR has_table_privilege(current_user, 'public.public_destination_reviews', 'DELETE') THEN
+    RAISE EXCEPTION 'Unexpected guest privileges';
+  END IF;
+END;
+$$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+DELETE FROM public.destination_reviews WHERE country_slug = 'japan';
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.public_destination_reviews) OR NOT EXISTS
+     (SELECT 1 FROM public.destination_notes WHERE body = 'My revised note') THEN
+    RAISE EXCEPTION 'Removing a review affected the private note or left a public review';
+  END IF;
+END;
+$$;
+DELETE FROM public.destination_notes WHERE country_slug = 'japan';
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.destination_notes) THEN RAISE EXCEPTION 'Owner delete failed'; END IF;
+END;
+$$;
+ROLLBACK;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fetchSavedTrip } from '../services/savedTripsService'
+import TripEvidence from '../components/TripEvidence'
 import TripExportActions from '../components/TripExportActions'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -144,28 +145,28 @@ function BudgetBar({ item }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function TripDetail() {
-  const { id }                        = useParams()
-  const { user, loading: authLoading } = useAuth()
-  const [trip,    setTrip]    = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error,   setError]   = useState('')
+  const { id } = useParams()
+  const { user, loading } = useAuth()
+  return <AccountTrip key={JSON.stringify([user?.id, id])} userId={user?.id} id={id} authLoading={loading} />
+}
+
+function AccountTrip({ userId, id, authLoading }) {
+  const [result, setResult] = useState(null)
+  const trip = result?.trip
+  const error = result?.error
+  const loading = result === null
 
   useEffect(() => {
-    if (authLoading) return
-    if (!user) { setLoading(false); return }
-
-    setLoading(true)
-    setError('')
+    if (!userId) return
+    let active = true
     fetchSavedTrip(id)
-      .then((data) => { setTrip(data); setLoading(false) })
-      .catch((err) => {
-        setError(err.message || 'Failed to load trip.')
-        setLoading(false)
-      })
-  }, [id, user, authLoading])
+      .then(data => { if (active) setResult({ trip: data?.user_id === userId ? data : null }) })
+      .catch(err => { if (active) setResult({ error: err?.message || 'Failed to load trip.' }) })
+    return () => { active = false }
+  }, [id, userId])
 
   // ── Not logged in ─────────────────────────────────────────────────────────
-  if (!authLoading && !user) {
+  if (!authLoading && !userId) {
     return (
       <section className="page">
         <div className="page-card">
@@ -243,6 +244,9 @@ export default function TripDetail() {
     safetyNotes,
     transportInfo,
     bestTimeNote:    td.bestTimeNote   ?? '',
+    route:           td.route ?? null,
+    evidence:        td.evidence ?? null,
+    source:          td.source ?? null,
     generatedAt:     td.generatedAt    ?? '',
   }
 
@@ -309,6 +313,8 @@ export default function TripDetail() {
             ))}
           </section>
         )}
+
+        <TripEvidence route={td.route} evidence={td.evidence} />
 
         {/* ── Budget breakdown ─────────────────────────────────── */}
         {budgetBreakdown.length > 0 && (

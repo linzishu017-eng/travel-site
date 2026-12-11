@@ -3,17 +3,27 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { generateItinerary } from '../services/plannerService'
 import { matchDestination } from '../utils/destinationMatcher'
-import { fetchPlannerDataForCountry } from '../services/aiPlannerDataService'
+import { fetchPlannerDataForCountry, prepareTripContext } from '../services/aiPlannerDataService'
 import { saveTrip } from '../services/savedTripsService'
 import { useAuth } from '../context/AuthContext'
 import TripExportActions from '../components/TripExportActions'
 import CostEstimator from '../components/CostEstimator'
+import { ESTIMATOR_CURRENCIES } from '../utils/costEstimator'
+import TripEvidence from '../components/TripEvidence'
+import PlannerPreferences from '../components/PlannerPreferences'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const INTEREST_IDS = [
   'food', 'culture', 'nature', 'shopping',
   'museums', 'nightlife', 'family', 'adventure', 'photography',
+]
+
+const EXAMPLE_PARAMETERS = [
+  { destination: 'Japan', days: 5, interests: ['culture'], budget: '2000', currency: 'USD', avoid: 'Seafood' },
+  { destination: 'Italy', days: 7, interests: ['culture', 'food', 'nature'] },
+  { destination: 'Southeast Asia', days: 10, interests: ['adventure'], travelStyle: 'budget' },
+  { destination: 'Thailand', days: 14, interests: ['family'] },
 ]
 
 const INITIAL_FORM = {
@@ -58,10 +68,10 @@ function TripSummary({ data }) {
   const { t } = useTranslation()
   return (
     <div className="planner-trip-badges">
-      <span className="planner-trip-badge planner-trip-badge--meta">{data.days} days</span>
-      <span className="planner-trip-badge planner-trip-badge--meta">{t(`planner.style.${data.travelStyle}`, data.travelStyle)}</span>
+      <span className="planner-trip-badge planner-trip-badge--meta">{data.days} {t('planner.costDays')}</span>
+      <span className="planner-trip-badge planner-trip-badge--meta">{t(`planner.style.${data.travelStyleKey ?? data.travelStyle}`, data.travelStyle)}</span>
       <span className="planner-trip-badge planner-trip-badge--budget">{data.budget}</span>
-      <span className="planner-trip-badge planner-trip-badge--transport">{t(`planner.transportOpt.${data.transport}`, data.transport)}</span>
+      <span className="planner-trip-badge planner-trip-badge--transport">{t(`planner.transportOpt.${data.transportKey ?? data.transport}`, data.transport)}</span>
       {(data.interests ?? []).map((id) => (
         <span key={id} className="planner-trip-badge planner-trip-badge--interest">
           {t(`planner.interest.${id}`, id)}
@@ -185,7 +195,7 @@ function BudgetBreakdown({ breakdown, total, isEstimate }) {
 function AccomCard({ data }) {
   const { t } = useTranslation()
   const hasRealHotels = data.realHotels?.length > 0
-  const styleLabel = t(`planner.style.${data.travelStyle}`, data.travelStyle)
+  const styleLabel = t(`planner.style.${data.travelStyleKey ?? data.travelStyle}`, data.travelStyle)
 
   return (
     <div className="planner-accom-card">
@@ -264,11 +274,13 @@ function AiItinerary({ data, onSave, saveStatus }) {
           <p className="planner-section__text">{data.summary}</p>
         </section>
 
+        <TripEvidence evidence={data.evidence} route={data.route} />
+
         <section className="planner-section">
           <div className="planner-section__title-row">
             <h3 className="planner-section__title">
               {t('planner.itinerary')}
-              <span className="planner-response-header__badge">{data.days} days</span>
+              <span className="planner-response-header__badge">{data.days} {t('planner.costDays')}</span>
             </h3>
             <div className="planner-expand-btns">
               <button type="button" className="planner-expand-btn" onClick={expandAll}>{t('planner.expandAll')}</button>
@@ -450,8 +462,8 @@ function EmptyChat({ onPrompt }) {
       <p className="planner-empty__sub">{t('planner.emptySub')}</p>
       <div className="planner-empty__examples">
         <p className="planner-empty__examples-label">{t('planner.emptyExamplesLabel')}</p>
-        {examples.map((p) => (
-          <button key={p} type="button" className="planner-example-btn" onClick={() => onPrompt(p)}>
+        {examples.map((p, index) => (
+          <button key={p} type="button" className="planner-example-btn" onClick={() => onPrompt(p, index)}>
             {p}
           </button>
         ))}
@@ -479,7 +491,7 @@ function Field({ label, hint, children }) {
 export default function AiPlanner() {
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   const [form, setForm] = useState(() => {
     const dest = searchParams.get('destination') ?? ''
@@ -500,7 +512,7 @@ export default function AiPlanner() {
   const [messages, setMessages]               = useState([])
   const [isGenerating, setIsGenerating]       = useState(false)
   const [error, setError]                     = useState('')
-  const [saveStatus, setSaveStatus]           = useState(null)
+  const [saveStatuses, setSaveStatuses]       = useState({})
   const [plannerData, setPlannerData]         = useState(null)
   const [plannerDataLoading, setPlannerDataLoading] = useState(false)
 
@@ -527,10 +539,11 @@ export default function AiPlanner() {
     setPlannerData(null)
 
     fetchPlannerDataForCountry(country).then((result) => {
-      if (!cancelled) {
-        setPlannerData(result)
-        setPlannerDataLoading(false)
-      }
+      if (!cancelled) setPlannerData(result)
+    }).catch(() => {
+      if (!cancelled) setPlannerData({ country, error: true })
+    }).finally(() => {
+      if (!cancelled) setPlannerDataLoading(false)
     })
 
     return () => { cancelled = true }
@@ -549,35 +562,33 @@ export default function AiPlanner() {
     }))
   }
 
-  function applyExamplePrompt(prompt) {
-    setField('freePrompt', prompt)
-    const match = prompt.match(/(?:to|in)\s+([A-Z][a-zA-Z\s]+?)(?:,|for|$)/i)
-    if (match) {
-      const dest = match[1].trim()
-      setField('destination', dest)
-      setDestMatch(matchDestination(dest, []))
-    }
+  function applyExamplePrompt(prompt, index) {
+    const next = { ...INITIAL_FORM, ...EXAMPLE_PARAMETERS[index], freePrompt: prompt }
+    setForm(next)
+    setDestMatch(matchDestination(next.destination, []))
+    setError('')
   }
 
-  async function handleSaveTrip(itineraryData) {
-    if (!user) { setSaveStatus('unauthenticated'); return }
-    setSaveStatus('saving')
+  async function handleSaveTrip(message, key) {
+    const updateStatus = (status) => setSaveStatuses((prev) => ({ ...prev, [key]: status }))
+    if (!user) { updateStatus('unauthenticated'); return }
+    updateStatus('saving')
     try {
-      await saveTrip(user.id, form, destMatch, itineraryData)
-      setSaveStatus('saved')
+      await saveTrip(user.id, message.inputs, message.match, message.data)
+      updateStatus('saved')
     } catch (err) {
       console.error('Save trip failed:', err)
-      setSaveStatus('error')
+      updateStatus('error')
     }
   }
 
   function validate(f) {
     if (!f.destination.trim()) return 'planner.validationNoDestination'
-    const days = parseInt(f.days, 10)
-    if (isNaN(days) || days < 1 || days > 30) return 'planner.validationInvalidDays'
+    const days = Number(f.days)
+    if (!Number.isInteger(days) || days < 1 || days > 30) return 'planner.validationInvalidDays'
     if (f.budget !== '' && f.budget !== null && f.budget !== undefined) {
-      const budget = parseFloat(f.budget)
-      if (isNaN(budget) || budget <= 0) return 'planner.validationInvalidBudget'
+      const budget = Number(f.budget)
+      if (!Number.isFinite(budget) || budget <= 0) return 'planner.validationInvalidBudget'
     }
     return null
   }
@@ -604,14 +615,17 @@ export default function AiPlanner() {
     const errKey = validate(form)
     if (errKey) { setError(t(errKey)); return }
     setError('')
-    setSaveStatus(null)
 
     setMessages((prev) => [...prev, { type: 'user', text: buildUserText() }])
     setIsGenerating(true)
 
     try {
-      const result = await generateItinerary(form, plannerDataLoading ? null : plannerData)
-      setMessages((prev) => [...prev, { type: 'ai', data: result }])
+      const inputs = { ...form, language: i18n.resolvedLanguage || i18n.language }
+      const available = !plannerDataLoading && plannerData?.country?.slug === destMatch?.slug && !plannerData?.error
+        ? plannerData : null
+      const data = await prepareTripContext(inputs, destMatch?.country ?? null, available)
+      const result = await generateItinerary(inputs, data)
+      setMessages((prev) => [...prev, { type: 'ai', data: result, inputs, match: destMatch }])
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -636,9 +650,12 @@ export default function AiPlanner() {
 
             <form onSubmit={handleSubmit} className="planner-form" noValidate>
 
+              <PlannerPreferences form={form} userId={user?.id} onApply={(prefs) => setForm((prev) => ({ ...prev, ...prefs }))} />
+
               <Field label={t('planner.destLabel')}>
                 <input
                   type="text"
+                  maxLength={150}
                   value={form.destination}
                   onChange={(e) => {
                     const val = e.target.value
@@ -686,14 +703,14 @@ export default function AiPlanner() {
                       value={form.currency}
                       onChange={(e) => setField('currency', e.target.value)}
                       disabled={isGenerating}
-                      aria-label="Currency"
+                      aria-label={t('country.factCurrency', 'Currency')}
                     >
-                      {['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'JPY', 'SGD', 'CHF', 'MYR', 'CNY'].map((c) => (
+                      {ESTIMATOR_CURRENCIES.map((c) => (
                         <option key={c}>{c}</option>
                       ))}
                     </select>
                     <input
-                      type="number" min={1}
+                      type="number" min={0.01} step="any"
                       value={form.budget}
                       onChange={(e) => setField('budget', e.target.value)}
                       placeholder="Amount"
@@ -733,6 +750,7 @@ export default function AiPlanner() {
                 <Field label={t('planner.startCityLabel')} hint={t('planner.startCityHint')}>
                   <input
                     type="text"
+                    maxLength={150}
                     value={form.startingCity}
                     onChange={(e) => setField('startingCity', e.target.value)}
                     placeholder="e.g. London, Sydney"
@@ -773,6 +791,7 @@ export default function AiPlanner() {
               <Field label={t('planner.avoidLabel')} hint={t('planner.avoidHint')}>
                 <input
                   type="text"
+                  maxLength={500}
                   value={form.avoid}
                   onChange={(e) => setField('avoid', e.target.value)}
                   placeholder="e.g. no water activities, vegetarian, elderly-friendly"
@@ -783,6 +802,7 @@ export default function AiPlanner() {
               <Field label={t('planner.customLabel')} hint={t('planner.customHint')}>
                 <textarea
                   rows={3}
+                  maxLength={1000}
                   value={form.freePrompt}
                   onChange={(e) => setField('freePrompt', e.target.value)}
                   placeholder={'e.g. "We love street food and hate tourist traps. Include one cooking class."'}
@@ -822,34 +842,28 @@ export default function AiPlanner() {
             <EmptyChat onPrompt={applyExamplePrompt} />
           ) : (
             <div className="planner-chat">
-              {(() => {
-                let lastAiIdx = -1
-                for (let k = messages.length - 1; k >= 0; k--) {
-                  if (messages[k].type === 'ai') { lastAiIdx = k; break }
-                }
-                return messages.map((msg, i) => {
-                  if (msg.type === 'user') return <UserMessage key={i} text={msg.text} />
-                  if (msg.type === 'ai') {
-                    const isLast = i === lastAiIdx
-                    return (
-                      <AiItinerary
-                        key={i}
-                        data={msg.data}
-                        onSave={isLast ? () => handleSaveTrip(msg.data) : undefined}
-                        saveStatus={isLast ? saveStatus : undefined}
-                      />
-                    )
-                  }
+              {messages.map((msg, i) => {
+                if (msg.type === 'user') return <UserMessage key={i} text={msg.text} />
+                if (msg.type === 'ai') {
+                  const key = `${user?.id ?? 'guest'}:${i}`
                   return (
-                    <div key={i} className="planner-message planner-message--ai planner-message--error">
-                      <div className="planner-message__avatar" aria-hidden="true">⚠</div>
-                      <div className="planner-message__bubble planner-message__bubble--ai">
-                        <p className="planner-error-content">{msg.text}</p>
-                      </div>
-                    </div>
+                    <AiItinerary
+                      key={i}
+                      data={msg.data}
+                      onSave={() => handleSaveTrip(msg, key)}
+                      saveStatus={saveStatuses[key]}
+                    />
                   )
-                })
-              })()}
+                }
+                return (
+                  <div key={i} className="planner-message planner-message--ai planner-message--error">
+                    <div className="planner-message__avatar" aria-hidden="true">⚠</div>
+                    <div className="planner-message__bubble planner-message__bubble--ai">
+                      <p role="alert" className="planner-error-content">{msg.text}</p>
+                    </div>
+                  </div>
+                )
+              })}
               {isGenerating && <TypingIndicator />}
               <div ref={chatEndRef} />
             </div>

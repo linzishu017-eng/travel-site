@@ -1,0 +1,47 @@
+.travel-offers-link { display: inline-block; padding: .75rem; color: var(--accent); }
+.search-dropdown-options { list-style: none; margin: 0; padding: 0; }
+.destination-discovery {
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+  padding-top: 1.4rem;
+  text-align: start;
+}
+.destination-discovery h2 { font-size: 1.3rem; margin: 0 0 1rem; }
+.discovery-filter { align-items: center; display: flex; flex-wrap: wrap; gap: .65rem; }
+.discovery-filter select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-h);
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .4rem .65rem;
+}
+.discovery-cards {
+  display: grid;
+  gap: .65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  list-style: none;
+  padding: 0;
+}
+.discovery-cards a {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: var(--text-h);
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  height: 100%;
+  padding: .8rem;
+  text-decoration: none;
+}
+.discovery-cards a:hover strong { text-decoration: underline; }
+.discovery-cards small { color: var(--text-s); }
+@media (max-width: 640px) {
+  .navbar .navbar__search--mobile { display: block; flex: none; max-width: none; width: 100%; }
+  html[dir="rtl"] .navbar { flex-direction: column; }
+  .search-box .search-dropdown { max-height: min(45dvh, 340px); }
+  .search-box .search-result { min-height: 44px; box-sizing: border-box; }
+}
