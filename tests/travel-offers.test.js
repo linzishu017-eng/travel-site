@@ -47,8 +47,8 @@ async function submit(body, options = {}) {
 
 test('authentication, valid input and configuration precede all outgoing calls', async (t) => {
   const calls = setup(t)
-  assert.equal((await submit(flight, { method: 'GET' })).code, 405)
-  assert.equal((await submit(flight, { headers: {} })).code, 401)
+  assert.equal((await submit(flight, { method: 'DELETE' })).code, 405)
+  assert.equal((await submit({ ...flight, source: 'duffel' }, { headers: {} })).code, 401)
   for (const invalid of [
     'invalid JSON', { ...flight, origin: flight.destination }, { ...flight, start: '2099-02-30' },
     { ...flight, adults: 0 }, { ...stay, latitude: 95 }, { ...stay, end: stay.start },
@@ -56,7 +56,46 @@ test('authentication, valid input and configuration precede all outgoing calls',
     assert.equal((await submit(invalid)).code, 400)
   }
   delete process.env.DUFFEL_ACCESS_TOKEN
-  assert.equal((await submit(flight)).code, 503)
+  assert.equal((await submit({ ...flight, source: 'duffel' })).code, 503)
+  assert.deepEqual(calls, [])
+})
+
+test('guest flights and stays return real provider searches without contacting paid APIs', async (t) => {
+  const calls = setup(t)
+  const response = await submit(flight, { headers: {} })
+  assert.equal(response.code, 200)
+  assert.deepEqual(response.body, { mode: 'external', provider: 'KAYAK',
+    url: 'https://www.kayak.com/flights/KUL-SIN/2099-01-10/2adults' })
+  const hotel = await submit({ ...stay, placeName: 'KL Tower, Kuala Lumpur, Malaysia', source: 'external' })
+  const url = new URL(hotel.body.url)
+  assert.equal(hotel.body.mode, 'external')
+  assert.equal(url.origin + url.pathname, 'https://www.booking.com/searchresults.html')
+  assert.equal(url.searchParams.get('ss'), 'KL Tower, Kuala Lumpur, Malaysia')
+  assert.equal(url.searchParams.get('latitude'), String(stay.latitude))
+  assert.equal(url.searchParams.get('longitude'), String(stay.longitude))
+  assert.equal(url.searchParams.get('checkin'), stay.start)
+  assert.equal(url.searchParams.get('checkout'), stay.end)
+  assert.equal(url.searchParams.get('group_adults'), String(stay.adults))
+  assert.equal(url.searchParams.get('no_rooms'), '1')
+  assert.deepEqual(calls, [])
+})
+
+test('capabilities reflect each configured product, missing credentials still allow a handoff', async (t) => {
+  const calls = setup(t)
+  const settings = await submit(null, { method: 'GET', headers: {} })
+  assert.deepEqual(settings.body.onsite, { flights: 'test', stays: 'test' })
+  const previous = process.env.DUFFEL_STAYS_ENABLED
+  t.after(() => {
+    if (previous === undefined) delete process.env.DUFFEL_STAYS_ENABLED
+    else process.env.DUFFEL_STAYS_ENABLED = previous
+  })
+  process.env.DUFFEL_STAYS_ENABLED = 'false'
+  process.env.DUFFEL_ACCESS_TOKEN = 'duffel_live_fixture'
+  assert.deepEqual((await submit(null, { method: 'GET' })).body.onsite, { flights: 'live', stays: null })
+  assert.equal((await submit({ ...stay, source: 'duffel' })).code, 503)
+  delete process.env.DUFFEL_ACCESS_TOKEN
+  assert.deepEqual((await submit(null, { method: 'GET' })).body.onsite, { flights: null, stays: null })
+  assert.equal((await submit(flight)).body.provider, 'KAYAK')
   assert.deepEqual(calls, [])
 })
 

@@ -7,7 +7,7 @@ import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import FavoriteButton from '../components/FavoriteButton'
-import DestinationFeedback from '../components/DestinationFeedback'
+import DestinationNote from '../components/DestinationNote'
 import { ISO_COUNTRY_CENTERS } from '../data/countryCenters'
 import { lookupCountry } from '../data/countriesDataset'
 import { indonesiaMockData } from '../data/indonesia'
@@ -879,7 +879,7 @@ function CountryDetails({ id }) {
           </section>
         </div>
 
-        <DestinationFeedback key={normalizedId} countrySlug={normalizedId} />
+        <DestinationNote key={normalizedId} countrySlug={normalizedId} />
 
         <section className="country-route-planner">
           <h2 className="country-route-planner__heading">{t('country.routePlannerHeading')}</h2>

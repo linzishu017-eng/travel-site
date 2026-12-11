@@ -90,9 +90,13 @@ Apply the SQL files in `supabase/` to your own Supabase project. Start with `sch
 | AI itinerary | Set `OPENAI_API_KEY` in the server environment. The local planner also works with the bundled catalogue. |
 | Weather and routes | Open-Meteo provides forecast dates. Set `VITE_MAPBOX_TOKEN` to enable provider estimates for walking and driving. |
 | Trip estimates | Ten display currencies. The estimator shows the reference date and source, and labels the fallback when the rate service is unavailable. |
-| Reviews and personal notes | Apply [destination_feedback.sql](supabase/destination_feedback.sql). Ratings and review text are public. Each signed-in traveller can manage their own private note. |
-| Flight and stay offers | Follow the [offer search setup](docs/travel-offers.md) for the quota migration and server-only Duffel token. The page searches offers and shows test-mode prices when configured for testing. |
+| Personal travel notes | Apply [destination_feedback.sql](supabase/destination_feedback.sql). Signed-in travellers can save, edit and delete a private note for each destination. |
+| Flight and stay search | Visitors can open a provider search with their trip details. Signed-in travellers can also request on-site offers when Duffel is configured. See [offer search setup](docs/travel-offers.md). |
 
 ## Verification
 
 Run `node --test tests/*.test.js tests/*.test.mjs` for planner and route regressions. The browser smoke test in `tests/planner-smoke.mjs` exercises preference persistence, offline itinerary generation and mobile destination search against a running preview. The SQL fixture in `tests/destination-feedback.psql` checks data permissions in a disposable PostgreSQL database.
+
+For an independent QA and repair pass in Codex, ask the coordinator to run `travel_site_qa` and `travel_site_repair`. The reviewer reproduces each reported issue and retests the fix. The repair agent uses GPT-6.2 Astra with Ultra reasoning.
+
+Against a local preview, `node tests/travel-search-smoke.mjs` checks the guest flight-search handoff, phone layout and language persistence. `node tests/destination-note-smoke.mjs` checks private note editing against a mocked Supabase connection. Set `SMOKE_BASE_URL` to the preview and `PLAYWRIGHT_MODULE` to your Playwright installation.

@@ -101,6 +101,15 @@ function StarRating({ rating }) {
   )
 }
 
+function hasBookingUrl(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 function RecommendedHotels({ hotels, isLoading, attractionSlug, attractionName }) {
   const { t } = useTranslation()
   if (isLoading) {
@@ -147,13 +156,13 @@ function RecommendedHotels({ hotels, isLoading, attractionSlug, attractionName }
             </div>
             <StarRating rating={hotel.rating} />
             <p className="hotel-card__reason">{hotel.reason}</p>
-            {hotel.bookingUrl && (
+            {hasBookingUrl(hotel.bookingUrl) && (
               <a
                 href={hotel.bookingUrl}
                 className="hotel-card__link"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`View deal for ${hotel.name}`}
+                aria-label={`${t('attraction.viewDeal')} · ${hotel.name}`}
               >
                 {t('attraction.viewDeal')}
               </a>
@@ -242,8 +251,12 @@ function RouteMap({ route }) {
 }
 
 export default function Attraction() {
+  const { id } = useParams()
+  return <AttractionDetails key={id} id={id} />
+}
+
+function AttractionDetails({ id }) {
   const { t } = useTranslation()
-  const { id } = useParams()   // "id" is the slug, e.g. "mount-bromo"
 
   // Seed state from mock data so the page renders instantly while loading.
   const mockAttraction =
@@ -292,10 +305,11 @@ export default function Attraction() {
         // Step 1 — fetch attraction by slug; falls back to mock automatically.
         const attrData = await fetchAttractionBySlug(id)
         if (cancelled) return
-        if (attrData) setAttraction(attrData)
+        setAttraction(attrData)
+        if (!attrData) return
 
         // Step 2 — use the Supabase UUID (or slug for mock) for related queries.
-        const attrUuid = attrData?.id ?? id
+        const attrUuid = attrData.id
 
         const [hotelData, bestTime, siblingAttrs] = await Promise.all([
           fetchHotelsByAttraction(attrUuid, id),
@@ -304,7 +318,7 @@ export default function Attraction() {
         ])
 
         if (cancelled) return
-        if (hotelData.length > 0) setHotels(hotelData)
+        setHotels(hotelData)
         setBestTimeToVisit(bestTime)
 
         // Build sibling list: same country, excluding self, same-region first.

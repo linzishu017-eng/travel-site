@@ -1,0 +1,33 @@
+.destination-note {
+  margin-block: 1.5rem;
+}
+
+.destination-note label {
+  display: grid;
+  gap: .25rem;
+}
+
+.destination-note textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .45rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.destination-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-start: .65rem;
+}
+
+.destination-note button {
+  padding: .5rem .8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.destination-note button:disabled {
+  cursor: default;
+}

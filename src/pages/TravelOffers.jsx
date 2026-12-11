@@ -4,13 +4,22 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../config/supabase'
 import landmarks from '../data/curatedAttractions'
+import { dateAfter, externalSearch } from '../utils/offerSearch'
 import '../i18n/offerSearch'
 import './TravelOffers.css'
 
 const places = [...landmarks].sort((a, b) => a.countrySlug.localeCompare(b.countrySlug) || a.name.localeCompare(b.name))
 
-function SearchForm() {
+const airportExamples = {
+  KUL: 'Kuala Lumpur', SIN: 'Singapore Changi', BKK: 'Bangkok Suvarnabhumi', CGK: 'Jakarta',
+  HKG: 'Hong Kong', NRT: 'Tokyo Narita', HND: 'Tokyo Haneda', PEK: 'Beijing Capital', PVG: 'Shanghai Pudong',
+  ICN: 'Seoul Incheon', TPE: 'Taipei Taoyuan', DXB: 'Dubai', LHR: 'London Heathrow', CDG: 'Paris Charles de Gaulle',
+  FRA: 'Frankfurt', JFK: 'New York JFK', LAX: 'Los Angeles', SFO: 'San Francisco', SYD: 'Sydney',
+}
+
+function SearchForm({ user, capabilities }) {
   const { t, i18n } = useTranslation('offerSearch')
+  const location = useLocation()
   const [kind, setKind] = useState('flights')
   const [start, setStart] = useState('')
   const [result, setResult] = useState(null)
@@ -19,8 +28,8 @@ function SearchForm() {
   const active = useRef(null)
   useEffect(() => () => active.current?.abort(), [])
   const today = new Date().toISOString().slice(0, 10)
-  const minEnd = start && Number.isFinite(Date.parse(start))
-    ? new Date(Date.parse(start) + 86400000).toISOString().slice(0, 10) : today
+  const provider = kind === 'flights' ? 'KAYAK' : 'Booking.com'
+  const onsite = capabilities[kind]
 
   async function search(event) {
     event.preventDefault()
@@ -33,7 +42,14 @@ function SearchForm() {
     } else {
       const place = places.find((item) => item.countrySlug + '/' + item.slug === fields.get('place'))
       if (!place) return
-      Object.assign(request, { end: fields.get('end'), latitude: place.latitude, longitude: place.longitude })
+      Object.assign(request, { end: fields.get('end'), latitude: place.latitude, longitude: place.longitude,
+        placeName: [place.name, place.regionName, place.countrySlug.replaceAll('-', ' ')].join(', ') })
+    }
+    const handoff = externalSearch(request)
+    if (!handoff) { setError('invalid'); return }
+    if (event.nativeEvent.submitter?.value !== 'duffel') {
+      window.location.assign(handoff.url)
+      return
     }
     const controller = new AbortController()
     active.current = controller
@@ -47,10 +63,10 @@ function SearchForm() {
       const response = await fetch('/api/travel-offers', {
         method: 'POST', signal: controller.signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
-        body: JSON.stringify(request),
+        body: JSON.stringify({ ...request, source: 'duffel' }),
       })
       const body = await response.json()
-      if (!response.ok) { setError(body.error || 'unavailable'); return }
+      if (!response.ok || !Array.isArray(body.offers)) { setError(body.error || 'unavailable'); return }
       setResult(body)
     } catch {
       if (!controller.signal.aborted) setError('unavailable')
@@ -69,9 +85,10 @@ function SearchForm() {
             </select>
           </label>
           {kind === 'flights' ? <>
-            <label>{t('origin')}<input name="origin" placeholder="KUL" pattern="[a-zA-Z]{3}" maxLength={3} required /></label>
-            <label>{t('destination')}<input name="destination" placeholder="SIN" pattern="[a-zA-Z]{3}" maxLength={3} required /></label>
-          </> : <label>{t('place')}
+            <label>{t('origin')}<input name="origin" list="offer-airports" placeholder="KUL" pattern="[a-zA-Z]{3}" maxLength={3} autoCapitalize="characters" required /></label>
+            <label>{t('destination')}<input name="destination" list="offer-airports" placeholder="SIN" pattern="[a-zA-Z]{3}" maxLength={3} autoCapitalize="characters" required /></label>
+            <datalist id="offer-airports">{Object.entries(airportExamples).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</datalist>
+          </> : <label>{t('nearby')}
             <select name="place" defaultValue="" required>
               <option value="" disabled>—</option>
               {places.map((p) => <option key={p.countrySlug + '/' + p.slug} value={p.countrySlug + '/' + p.slug}>
@@ -82,11 +99,17 @@ function SearchForm() {
           <label>{t(kind === 'flights' ? 'depart' : 'checkin')}
             <input name="start" type="date" value={start} onChange={(e) => setStart(e.target.value)} min={today} required />
           </label>
-          {kind === 'stays' && <label>{t('checkout')}<input name="end" type="date" min={minEnd} required /></label>}
+          {kind === 'stays' && <label>{t('checkout')}<input name="end" type="date" min={dateAfter(start, 1) ?? today} max={dateAfter(start, 28)} required /></label>}
           <label>{t('adults')}<select name="adults">{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></label>
-          <button type="submit">{t(busy ? 'loading' : 'search')}</button>
+          <button type="submit" value="external">{t('externalSearch', { provider })}</button>
+          {user && onsite && <button type="submit" className="offer-secondary" value="duffel">
+            {busy ? t('loading') : t(onsite === 'test' ? 'sampleSearch' : 'onsiteSearch')}
+          </button>}
         </fieldset>
       </form>
+      {!user && onsite && <Link to="/login" state={{ returnTo: location.pathname + location.search }}>
+        {t('onsiteLogin', { action: t(onsite === 'test' ? 'sampleSearch' : 'onsiteSearch') })}
+      </Link>}
       {error && <p role="alert">{t(error, { defaultValue: t('unavailable') })}</p>}
       {result && <section aria-live="polite" className="offer-results">
         <p><strong>{result.mode === 'test' ? t('test') : 'Duffel'}</strong>
@@ -111,15 +134,27 @@ function SearchForm() {
 }
 
 export default function TravelOffers() {
-  const { user, loading } = useAuth()
-  const location = useLocation()
+  const { user } = useAuth()
+  const [onsite, setOnsite] = useState({})
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const response = await fetch('/api/travel-offers', { signal: controller.signal })
+        if (response.ok) {
+          const data = await response.json()
+          if (!controller.signal.aborted) setOnsite(data.onsite ?? {})
+        }
+      } catch { /* The external search does not require an API connection. */ }
+    }
+    load()
+    return () => controller.abort()
+  }, [])
   const { t } = useTranslation('offerSearch')
   return (
     <section className="page"><div className="page-card">
       <h1>{t('title')}</h1>
-      {loading ? <p role="status">{t('loading')}</p>
-        : user ? <SearchForm key={user.id} />
-          : <Link to="/login" state={{ returnTo: location.pathname + location.search }}>{t('auth')}</Link>}
+      <SearchForm key={user?.id ?? 'guest'} user={user} capabilities={onsite} />
     </div></section>
   )
 }
