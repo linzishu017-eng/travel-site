@@ -1343,6 +1343,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+}
+
+.country-route-planner .route-planner {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .route-stop-row {

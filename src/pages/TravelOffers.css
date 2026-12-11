@@ -3,16 +3,18 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   align-items: end;
   gap: 1rem;
+  min-width: 0;
   padding: 0;
   margin: 1rem 0;
   border: 0;
 }
-.offer-search-fields label { display: grid; gap: .35rem; text-align: start; }
+.offer-search-fields label { display: grid; min-width: 0; gap: .35rem; text-align: start; }
 .offer-search-fields input, .offer-search-fields select, .offer-search-fields button {
   box-sizing: border-box; width: 100%; min-width: 0; min-height: 2.75rem;
   border: 1px solid var(--border); border-radius: .45rem; padding: .45rem .65rem; font: inherit;
 }
 .offer-search-fields button { background: var(--accent); color: white; cursor: pointer; }
+.offer-search-fields .offer-secondary { background: white; color: var(--text-h); }
 .offer-search-fields:disabled { opacity: .7; }
 .offer-results { text-align: start; overflow-wrap: anywhere; }
 .offer-results ul { padding: 0; list-style: none; }

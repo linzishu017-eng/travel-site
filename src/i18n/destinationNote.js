@@ -1,0 +1,143 @@
+import i18n from './i18n'
+
+const messages = {
+  "en": {
+    "privateNote": "Your private travel note",
+    "loading": "Loading…",
+    "readError": "Couldn’t load this section.",
+    "retry": "Try again",
+    "onlyYou": "Only you can see this note",
+    "saveNote": "Save private note",
+    "remove": "Delete",
+    "confirmNote": "Delete your private note?",
+    "removed": "Deleted.",
+    "saved": "Saved.",
+    "writeError": "Couldn’t save the change. Try again.",
+    "signIn": "Sign in",
+    "signInReason": "to keep a private travel note."
+  },
+  "zh": {
+    "privateNote": "我的私人旅行笔记",
+    "loading": "正在加载…",
+    "readError": "暂时无法加载此内容。",
+    "retry": "重试",
+    "onlyYou": "只有你能查看这条笔记",
+    "saveNote": "保存私人笔记",
+    "remove": "删除",
+    "confirmNote": "要删除你的私人笔记吗？",
+    "removed": "已删除。",
+    "saved": "已保存。",
+    "writeError": "未能保存更改，请重试。",
+    "signIn": "登录",
+    "signInReason": "后即可保存私人旅行笔记。"
+  },
+  "fr": {
+    "privateNote": "Votre note de voyage privée",
+    "loading": "Chargement…",
+    "readError": "Impossible de charger cette rubrique.",
+    "retry": "Réessayer",
+    "onlyYou": "Vous seul pouvez lire cette note",
+    "saveNote": "Enregistrer la note privée",
+    "remove": "Supprimer",
+    "confirmNote": "Supprimer votre note privée ?",
+    "removed": "Suppression effectuée.",
+    "saved": "Enregistré.",
+    "writeError": "Impossible d’enregistrer la modification. Réessayez.",
+    "signIn": "Connectez-vous",
+    "signInReason": "pour conserver une note de voyage privée."
+  },
+  "de": {
+    "privateNote": "Deine private Reisenotiz",
+    "loading": "Wird geladen…",
+    "readError": "Dieser Bereich konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "onlyYou": "Nur du kannst diese Notiz sehen",
+    "saveNote": "Private Notiz speichern",
+    "remove": "Löschen",
+    "confirmNote": "Deine private Notiz löschen?",
+    "removed": "Gelöscht.",
+    "saved": "Gespeichert.",
+    "writeError": "Die Änderung konnte nicht gespeichert werden. Versuche es erneut.",
+    "signIn": "Anmelden",
+    "signInReason": "und eine private Reisenotiz speichern."
+  },
+  "es": {
+    "privateNote": "Tu nota de viaje privada",
+    "loading": "Cargando…",
+    "readError": "No se pudo cargar esta sección.",
+    "retry": "Reintentar",
+    "onlyYou": "Solo tú puedes ver esta nota",
+    "saveNote": "Guardar nota privada",
+    "remove": "Eliminar",
+    "confirmNote": "¿Eliminar tu nota privada?",
+    "removed": "Eliminado.",
+    "saved": "Guardado.",
+    "writeError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+    "signIn": "Inicia sesión",
+    "signInReason": "para guardar una nota de viaje privada."
+  },
+  "pt": {
+    "privateNote": "Sua anotação de viagem privada",
+    "loading": "Carregando…",
+    "readError": "Não foi possível carregar esta seção.",
+    "retry": "Tentar novamente",
+    "onlyYou": "Só você pode ver esta anotação",
+    "saveNote": "Salvar anotação privada",
+    "remove": "Excluir",
+    "confirmNote": "Excluir sua anotação privada?",
+    "removed": "Excluído.",
+    "saved": "Salvo.",
+    "writeError": "Não foi possível salvar a alteração. Tente novamente.",
+    "signIn": "Entre",
+    "signInReason": "para guardar uma anotação de viagem privada."
+  },
+  "ja": {
+    "privateNote": "自分の旅行メモ（非公開）",
+    "loading": "読み込み中…",
+    "readError": "このセクションを読み込めませんでした。",
+    "retry": "再試行",
+    "onlyYou": "このメモは自分だけが閲覧できます",
+    "saveNote": "非公開メモを保存",
+    "remove": "削除",
+    "confirmNote": "非公開メモを削除しますか？",
+    "removed": "削除しました。",
+    "saved": "保存しました。",
+    "writeError": "変更を保存できませんでした。再試行してください。",
+    "signIn": "ログイン",
+    "signInReason": "すると、自分だけの旅行メモを保存できます。"
+  },
+  "ko": {
+    "privateNote": "나만의 여행 메모",
+    "loading": "불러오는 중…",
+    "readError": "이 항목을 불러올 수 없습니다.",
+    "retry": "다시 시도",
+    "onlyYou": "이 메모는 나만 볼 수 있습니다",
+    "saveNote": "비공개 메모 저장",
+    "remove": "삭제",
+    "confirmNote": "비공개 메모를 삭제할까요?",
+    "removed": "삭제했습니다.",
+    "saved": "저장했습니다.",
+    "writeError": "변경 사항을 저장할 수 없습니다. 다시 시도해 주세요.",
+    "signIn": "로그인",
+    "signInReason": "하면 나만의 여행 메모를 저장할 수 있습니다."
+  },
+  "ar": {
+    "privateNote": "ملاحظة سفرك الخاصة",
+    "loading": "جارٍ التحميل…",
+    "readError": "تعذر تحميل هذا القسم.",
+    "retry": "إعادة المحاولة",
+    "onlyYou": "أنت وحدك من يمكنه رؤية هذه الملاحظة",
+    "saveNote": "حفظ الملاحظة الخاصة",
+    "remove": "حذف",
+    "confirmNote": "هل تريد حذف ملاحظتك الخاصة؟",
+    "removed": "تم الحذف.",
+    "saved": "تم الحفظ.",
+    "writeError": "تعذر حفظ التغيير. حاول مجدداً.",
+    "signIn": "سجّل الدخول",
+    "signInReason": "لحفظ ملاحظة سفر خاصة."
+  }
+}
+
+for (const [language, strings] of Object.entries(messages)) {
+  i18n.addResourceBundle(language, 'destinationNote', strings)
+}

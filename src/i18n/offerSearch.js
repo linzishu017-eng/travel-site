@@ -2,6 +2,11 @@ import i18n from './i18n'
 
 const messages = {
   "en": {
+    "nearby": "Near landmark",
+    "externalSearch": "Search on {{provider}}",
+    "onsiteSearch": "Check Duffel prices here",
+    "sampleSearch": "Preview Duffel sample prices",
+    "onsiteLogin": "Sign in · {{action}}",
     "expires": "Offer valid until",
     "title": "Flights & stays",
     "type": "Search for",
@@ -27,6 +32,11 @@ const messages = {
     "unavailable": "The provider is temporarily unavailable. Try again later."
   },
   "zh": {
+    "nearby": "附近地标",
+    "externalSearch": "前往 {{provider}} 搜索",
+    "onsiteSearch": "在本站查询 Duffel 报价",
+    "sampleSearch": "查看 Duffel 示例报价",
+    "onsiteLogin": "登录后可{{action}}",
     "expires": "报价有效期至",
     "title": "机票与住宿",
     "type": "搜索类型",
@@ -52,6 +62,11 @@ const messages = {
     "unavailable": "供应商暂时无法响应，请稍后重试。"
   },
   "de": {
+    "nearby": "In der Nähe von",
+    "externalSearch": "Auf {{provider}} suchen",
+    "onsiteSearch": "Duffel-Preise hier prüfen",
+    "sampleSearch": "Duffel-Beispielpreise ansehen",
+    "onsiteLogin": "Anmelden · {{action}}",
     "expires": "Angebot gültig bis",
     "title": "Flüge und Unterkünfte",
     "type": "Suchen nach",
@@ -77,6 +92,11 @@ const messages = {
     "unavailable": "Der Anbieter ist vorübergehend nicht erreichbar."
   },
   "fr": {
+    "nearby": "À proximité de",
+    "externalSearch": "Rechercher sur {{provider}}",
+    "onsiteSearch": "Voir les tarifs Duffel ici",
+    "sampleSearch": "Voir des exemples de tarifs Duffel",
+    "onsiteLogin": "Se connecter · {{action}}",
     "expires": "Offre valable jusqu’au",
     "title": "Vols et hébergements",
     "type": "Rechercher",
@@ -102,6 +122,11 @@ const messages = {
     "unavailable": "Le fournisseur est temporairement indisponible."
   },
   "es": {
+    "nearby": "Cerca de",
+    "externalSearch": "Buscar en {{provider}}",
+    "onsiteSearch": "Consultar aquí los precios de Duffel",
+    "sampleSearch": "Ver precios de ejemplo de Duffel",
+    "onsiteLogin": "Iniciar sesión · {{action}}",
     "expires": "Oferta válida hasta",
     "title": "Vuelos y alojamientos",
     "type": "Buscar",
@@ -127,6 +152,11 @@ const messages = {
     "unavailable": "El proveedor no está disponible temporalmente."
   },
   "pt": {
+    "nearby": "Perto de",
+    "externalSearch": "Procurar em {{provider}}",
+    "onsiteSearch": "Consultar aqui os preços da Duffel",
+    "sampleSearch": "Ver preços de exemplo da Duffel",
+    "onsiteLogin": "Iniciar sessão · {{action}}",
     "expires": "Oferta válida até",
     "title": "Voos e alojamentos",
     "type": "Procurar",
@@ -152,6 +182,11 @@ const messages = {
     "unavailable": "O fornecedor está temporariamente indisponível."
   },
   "ja": {
+    "nearby": "周辺の観光スポット",
+    "externalSearch": "{{provider}} で検索",
+    "onsiteSearch": "このサイトで Duffel の料金を検索",
+    "sampleSearch": "Duffel のサンプル料金を見る",
+    "onsiteLogin": "ログイン · {{action}}",
     "expires": "有効期限",
     "title": "航空券・宿泊",
     "type": "検索対象",
@@ -177,6 +212,11 @@ const messages = {
     "unavailable": "提供元に接続できません。後ほどお試しください。"
   },
   "ko": {
+    "nearby": "주변 명소",
+    "externalSearch": "{{provider}}에서 검색",
+    "onsiteSearch": "사이트에서 Duffel 요금 조회",
+    "sampleSearch": "Duffel 예시 요금 보기",
+    "onsiteLogin": "로그인 · {{action}}",
     "expires": "요금 유효 기한",
     "title": "항공편 및 숙박",
     "type": "검색 유형",
@@ -202,6 +242,11 @@ const messages = {
     "unavailable": "공급업체에 일시적으로 연결할 수 없습니다."
   },
   "ar": {
+    "nearby": "بالقرب من معلم",
+    "externalSearch": "البحث على {{provider}}",
+    "onsiteSearch": "عرض أسعار Duffel هنا",
+    "sampleSearch": "عرض نماذج من أسعار Duffel",
+    "onsiteLogin": "تسجيل الدخول · {{action}}",
     "expires": "العرض صالح حتى",
     "title": "الرحلات والإقامات",
     "type": "نوع البحث",

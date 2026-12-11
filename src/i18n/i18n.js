@@ -27,7 +27,7 @@ i18n
       ko: { translation: ko },
       ar: { translation: ar },
     },
-    lng: 'en',
+    supportedLngs: ['en', 'zh', 'de', 'fr', 'es', 'pt', 'ja', 'ko', 'ar'],
     fallbackLng: 'en',
     detection: {
       order: ['localStorage', 'navigator'],
