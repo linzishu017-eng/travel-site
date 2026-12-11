@@ -100,6 +100,29 @@ export function buildTripText(tripData) {
     lines.push('')
   }
 
+  const checks = tripChecksText(tripData)
+  if (checks) lines.push(checks)
+  return lines.join('\n')
+}
+
+function tripChecksText(trip) {
+  if (!trip.route && !trip.evidence) return ''
+  const lines = ['ROUTE CHECKS AND TRAVEL SOURCES']
+  const { weather, transport, season } = trip.evidence ?? {}
+  if (trip.evidence?.attractionsSource) lines.push(trip.evidence.attractionsSource)
+  if (weather) {
+    lines.push('Open-Meteo · ' + [weather.location, weather.status].filter(Boolean).join(' · '))
+    for (const d of weather.days ?? []) lines.push(d.date + ' · ' + d.minC + '–' + d.maxC + ' °C' +
+      (Number.isFinite(d.rainPct) ? ' · Rain ' + d.rainPct + '%' : ''))
+  }
+  if (season?.months) lines.push('Seasonal guide · ' + season.months)
+  if (transport?.status === 'routed') lines.push('Mapbox sample route · ' + transport.from + ' → ' +
+    transport.to + ' · ' + transport.distanceKm + ' km · ' + transport.durationMinutes + ' min')
+  for (const day of trip.route?.days ?? []) {
+    lines.push('Day ' + day.dayNumber + (day.date ? ' · ' + day.date : '') + ' · ' +
+      (day.stops ?? []).map(s => s.name).join(' → '))
+    for (const warning of day.warnings ?? []) lines.push(warning)
+  }
   return lines.join('\n')
 }
 
@@ -175,6 +198,9 @@ export function downloadTripJSON(tripData, baseFilename) {
     safetyNotes:     tripData.safetyNotes     ?? [],
     transportInfo:   tripData.transportInfo   ?? {},
     bestTimeNote:    tripData.bestTimeNote    ?? '',
+    route:           tripData.route ?? null,
+    evidence:        tripData.evidence ?? null,
+    source:          tripData.source ?? null,
     generatedAt:     tripData.generatedAt     ?? '',
   }
   triggerDownload(
@@ -412,6 +438,7 @@ function buildTripHTML(tripData) {
   ${safetyHtml}
 
   <section>
+    ${tripData.route || tripData.evidence ? `<pre style="white-space:pre-wrap">${esc(tripChecksText(tripData))}</pre>` : ''}
     ${bestTimeNote ? `<p class="footer-note">📅 <strong>Best time to visit:</strong> ${esc(bestTimeNote)}</p>` : ''}
     <p class="gen-note">Generated: ${esc(generatedAt)}</p>
     <p class="gen-note">Exported from Travel Site AI Planner</p>

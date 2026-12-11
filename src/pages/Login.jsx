@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
+  const requestedPage = useLocation().state?.returnTo
+  const returnTo = typeof requestedPage === 'string' && (
+    requestedPage === '/travel-offers' || /^\/country\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedPage)
+  ) ? requestedPage : '/'
   const { t } = useTranslation()
 
   const [email, setEmail] = useState('')
@@ -19,7 +23,7 @@ export default function Login() {
     setLoading(true)
     try {
       await signIn(email, password)
-      navigate('/')
+      navigate(returnTo, { replace: true })
     } catch (err) {
       setError(err.message || t('login.failed'))
     } finally {
@@ -80,7 +84,7 @@ export default function Login() {
 
         <p className="auth-card__footer">
           {t('login.noAccount')}{' '}
-          <Link to="/register" className="auth-card__link">
+          <Link to="/register" state={{ returnTo }} className="auth-card__link">
             {t('login.createOne')}
           </Link>
         </p>

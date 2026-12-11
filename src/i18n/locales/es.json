@@ -352,6 +352,60 @@
     "routeDestPopup": "Destino"
   },
   "common": {
-    "loading": "Cargando página…"
+    "loading": "Cargando página…",
+    "costFxLoading": "Actualizando el tipo de cambio…",
+    "costFxUnavailable": "No se pudo obtener el tipo de cambio actual. Se usa el de la fecha indicada.",
+    "costFxRetry": "Reintentar"
+  },
+  "discovery": {
+    "heading": "Descubre destinos",
+    "fromFavorites": "Según mis favoritos",
+    "landmarks": "Lugares emblemáticos",
+    "relatedPlace": "Similar a {{place}}",
+    "relatedCountry": "En la misma región que {{country}}",
+    "emptyFiltered": "No hay más destinos para este interés.",
+    "chooseInterest": "Elige un interés o guarda un lugar en favoritos para ver sugerencias.",
+    "navigation": "Navegación principal",
+    "search": "Buscar países y atracciones",
+    "clear": "Borrar búsqueda",
+    "results": "Resultados de búsqueda",
+    "searching": "Buscando…",
+    "noResults": "No se encontraron resultados."
+  },
+  "offers": {
+    "title": "Vuelos y alojamientos"
+  },
+  "tripTools": {
+    "prefsSaved": "Preferencias guardadas en este dispositivo.",
+    "prefsCleared": "Se han borrado las preferencias guardadas.",
+    "prefsApplied": "Preferencias aplicadas.",
+    "storageUnavailable": "Este navegador no ha podido guardar las preferencias.",
+    "preferences": "Preferencias de viaje en este dispositivo",
+    "remember": "Recordar estas preferencias",
+    "apply": "Usar preferencias guardadas",
+    "forget": "Borrar preferencias",
+    "prefsScope": "Moneda, estilo de viaje, transporte, alojamiento e intereses.",
+    "mapboxEstimate": "Ruta estimada por Mapbox",
+    "straight": "distancia en línea recta",
+    "directions": "Abrir indicaciones",
+    "checking": "Comprobando…",
+    "lookup": "Comprobar ruta",
+    "noLiveRoute": "El proveedor de rutas no ha podido confirmar este trayecto.",
+    "noDate": "Elige las fechas del viaje para consultar el pronóstico.",
+    "noLocation": "No se ha podido identificar el lugar para el pronóstico.",
+    "outOfRange": "Estas fechas quedan fuera del período del pronóstico.",
+    "invalidDate": "La fecha de inicio no es válida.",
+    "noForecast": "El servicio de previsión meteorológica no está disponible.",
+    "partial": "El pronóstico cubre una parte del viaje.",
+    "heading": "Comprobación de rutas y fuentes de viaje",
+    "attractions": "Atracciones",
+    "forecast": "Pronóstico",
+    "rain": "Probabilidad de lluvia",
+    "season": "Guía de temporadas",
+    "sample": "Ruta de ejemplo",
+    "day": "Día",
+    "suggested": "Orden de visitas sugerido",
+    "transfer": "Traslado desde la última parada del día anterior",
+    "revised": "Se ha ajustado el orden de las visitas para evitar retrocesos."
   }
 }

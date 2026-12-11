@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useExchangeRates } from '../hooks/useExchangeRates'
+import ExchangeRateNote from './ExchangeRateNote'
 import { estimateTripCost, formatCost } from '../utils/costEstimator'
 
 const CATEGORY_ICONS = {
@@ -16,16 +18,18 @@ function capitalise(str) {
 }
 
 export default function CostEstimator({ slug, days, travelStyle, accommodation, currency }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const quote = useExchangeRates(currency)
+  const { rate } = quote
 
   const estimate = useMemo(
-    () => (slug ? estimateTripCost(slug, days, travelStyle, accommodation, currency) : null),
-    [slug, days, travelStyle, accommodation, currency],
+    () => (slug ? estimateTripCost(slug, days, travelStyle, accommodation, currency, rate) : null),
+    [slug, days, travelStyle, accommodation, currency, rate],
   )
 
   if (!estimate) return null
 
-  const fmt = (n) => formatCost(n, currency)
+  const fmt = (n) => formatCost(n, currency, i18n.resolvedLanguage)
 
   return (
     <div className="cost-estimator">
@@ -76,6 +80,7 @@ export default function CostEstimator({ slug, days, travelStyle, accommodation, 
         </div>
       </div>
 
+      <ExchangeRateNote currency={currency} quote={quote} />
       <p className="cost-estimator__disclaimer">{t('planner.costDisclaimer')}</p>
     </div>
   )

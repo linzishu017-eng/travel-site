@@ -1,4 +1,5 @@
 import { hasSupabase, supabase } from '../config/supabase'
+import { COUNTRIES_DATASET, lookupCountry } from '../data/countriesDataset'
 import { indonesiaMockData } from '../data/indonesia'
 import { deduplicateAttractions } from '../utils/attractionDeduplication'
 
@@ -6,20 +7,29 @@ const PER_TYPE = 5
 
 // ─── Mock fallback ────────────────────────────────────────────────────────────
 
-function searchMock(query) {
-  const q = query.toLowerCase()
-  const results = []
+function searchCountries(query, locale) {
+  const needle = query.trim().toLocaleLowerCase().normalize('NFC')
+  const exact = lookupCountry(needle)
+  const displayNames = new Intl.DisplayNames([locale || 'en'], { type: 'region' })
+  return COUNTRIES_DATASET.map((country) => {
+    // Keep the dataset's custom display names and aliases.
+    const localized = country.slug === 'taiwan' ? country.name : (displayNames.of(country.iso2) || country.name)
+    const names = [country.name, localized, country.slug].map((value) => value.toLocaleLowerCase())
+    const rank = country === exact || names.includes(needle) ? 0
+      : names.some((value) => value.startsWith(needle)) ? 1
+      : names.some((value) => value.includes(needle)) ? 2 : -1
+    return { country, rank, name: localized || country.name }
+  }).filter(({ rank }) => rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, locale))
+    .slice(0, PER_TYPE)
+    .map(({ country, name }) => ({
+      id: country.slug, type: 'country', name, subtitle: '', url: `/country/${country.slug}`,
+    }))
+}
 
-  // Country
-  if ('indonesia'.includes(q)) {
-    results.push({
-      id: 'indonesia',
-      type: 'country',
-      name: 'Indonesia',
-      subtitle: '',
-      url: '/country/indonesia',
-    })
-  }
+function searchMock(query, countries) {
+  const q = query.toLowerCase()
+  const results = [...countries]
 
   // Regions
   indonesiaMockData.regions.forEach((name, i) => {
@@ -63,13 +73,14 @@ function searchMock(query) {
 
 // ─── Supabase search ─────────────────────────────────────────────────────────
 
-export async function search(query) {
+export async function search(query, locale = 'en') {
   if (!query || query.trim().length < 2) return []
 
-  if (!hasSupabase()) return searchMock(query.trim())
+  const fallbackCountries = searchCountries(query, locale)
+  if (!hasSupabase()) return searchMock(query.trim(), fallbackCountries)
 
   try {
-    const pattern = `%${query.trim()}%`
+    const pattern = `%${query.trim().replace(/[\\%_]/g, (character) => '\\' + character)}%`
 
     const [
       { data: countries },
@@ -99,30 +110,29 @@ export async function search(query) {
         .limit(PER_TYPE),
     ])
 
-    const results = []
+    const countryResults = new Map(fallbackCountries.map((country) => [country.url, country]))
+    for (const country of countries ?? []) {
+      if (!country.slug) continue
+      const url = `/country/${lookupCountry(country.slug)?.slug || country.slug}`
+      countryResults.set(url, {
+        id: country.id, type: 'country', name: countryResults.get(url)?.name || country.name,
+        subtitle: '', url: `/country/${country.slug}`,
+      })
+    }
+    const results = [...countryResults.values()]
 
-    ;(countries ?? []).forEach((c) =>
-      results.push({
-        id: c.id,
-        type: 'country',
-        name: c.name,
-        subtitle: '',
-        url: `/country/${c.slug}`,
-      }),
-    )
-
-    ;(regions ?? []).forEach((r) =>
+    ;(regions ?? []).filter((r) => r.countries?.slug).forEach((r) =>
       results.push({
         id: r.id,
         type: 'region',
         name: r.name,
         subtitle: r.countries?.name ?? '',
-        url: r.countries?.slug ? `/country/${r.countries.slug}` : '/',
+        url: `/country/${r.countries.slug}`,
       }),
     )
 
     // Deduplicate attraction results before adding to the combined list.
-    const rawAttrResults = (attractions ?? []).map((a) => ({
+    const rawAttrResults = (attractions ?? []).filter((a) => a.slug).map((a) => ({
       id:       a.id,
       type:     'attraction',
       name:     a.name,
@@ -134,18 +144,18 @@ export async function search(query) {
       results.push(r),
     )
 
-    ;(hotels ?? []).forEach((h) =>
+    ;(hotels ?? []).filter((h) => h.attractions?.slug).forEach((h) =>
       results.push({
         id: h.id,
         type: 'hotel',
         name: h.name,
         subtitle: h.attractions?.name ?? '',
-        url: h.attractions?.slug ? `/attraction/${h.attractions.slug}` : '/',
+        url: `/attraction/${h.attractions.slug}`,
       }),
     )
 
     return results
   } catch {
-    return searchMock(query.trim())
+    return searchMock(query.trim(), fallbackCountries)
   }
 }

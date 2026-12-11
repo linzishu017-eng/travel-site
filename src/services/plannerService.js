@@ -1,21 +1,5 @@
-// ─── AI Travel Planner Service ────────────────────────────────────────────────
-//
-// This file is the integration point for the AI planner feature.
-//
-// CURRENT:  Returns a realistic mock itinerary after a simulated delay.
-// FUTURE:   Replace generateItinerary() body with a fetch() to your backend:
-//
-//   const res = await fetch('/api/plan-trip', {
-//     method: 'POST',
-//     headers: { 'Content-Type': 'application/json' },
-//     body: JSON.stringify(params),
-//   })
-//   if (!res.ok) throw new Error('Planning request failed')
-//   return res.json()
-//
-//   The backend holds the OpenAI API key and never exposes it to the browser.
-
-// ─── Public API ───────────────────────────────────────────────────────────────
+import { CURRENCY_SYMBOLS, EXCHANGE_RATES } from '../utils/costEstimator'
+import { applyTravelRouteRepairs, buildTravelRoute } from './travelRouteTools'
 
 /**
  * Generate a trip itinerary.
@@ -28,20 +12,36 @@
  * @param {object|null} plannerData  - Pre-fetched Supabase data (attractions, regions, hotels)
  */
 export async function generateItinerary(params, plannerData = null) {
+  let result
   try {
     const aiData = await callOpenAI(params, plannerData)
-    return transformAiResponse(aiData, params, plannerData)
+    result = transformAiResponse(aiData, params, plannerData)
   } catch (err) {
-    console.warn('[plannerService] AI generation failed — using mock fallback:', err.message)
-    // Brief delay so the typing indicator doesn't vanish instantly
-    await delay(900)
-    const mock = buildMockItinerary(params, plannerData)
-    return {
-      ...mock,
-      source:  'mock',
-      aiError: err.userMessage ?? 'AI itinerary generation failed.',
+    console.warn('[plannerService] Using the local itinerary:', err.message)
+    result = {
+      ...buildMockItinerary(params, plannerData),
+      source: 'mock',
+      aiError: err.userMessage || 'AI itinerary generation failed.',
     }
   }
+  const attractions = plannerData?.attractions ?? []
+  let route = buildTravelRoute(result.itinerary, attractions, params)
+  const itinerary = applyTravelRouteRepairs(result.itinerary, route)
+  if (itinerary !== result.itinerary) route = buildTravelRoute(itinerary, attractions, params)
+  const evidence = plannerData?.evidence ?? null
+  const forecast = evidence?.weather?.days ?? []
+  const reviewed = result.source === 'mock' && forecast.length
+    ? itinerary.map((day, index) => {
+        const date = route.days[index]?.date
+        const weather = forecast.find((entry) => entry.date === date)
+        if (!(weather?.rainPct >= 60)) return day
+        return {
+          ...day,
+          tips: `The forecast for ${evidence.weather.location} gives a ${weather.rainPct}% chance of rain. Keep an indoor alternative for outdoor visits. ${day.tips}`,
+        }
+      })
+    : itinerary
+  return { ...result, itinerary: reviewed, route, evidence }
 }
 
 // ─── OpenAI API call ──────────────────────────────────────────────────────────
@@ -59,7 +59,12 @@ async function callOpenAI(params, plannerData) {
     transportPreference:     params.transport,
     accommodationPreference: params.accommodation,
     restrictions:            params.avoid ?? '',
+    startingCity:            params.startingCity,
+    startDate:               params.startDate,
+    freePrompt:              params.freePrompt,
+    language:                params.language,
     plannerData: {
+      evidence: plannerData?.evidence,
       attractions: (plannerData?.attractions ?? [])
         .slice(0, 20)
         .map((a) => ({ name: a.name, region: a.region ?? '' })),
@@ -108,8 +113,8 @@ function transformAiResponse(aiData, params, plannerData) {
   } = params
 
   const interests = rawInterests ?? rawActivities ?? []
-  const numDays   = Math.max(1, Math.min(14, parseInt(days, 10) || 5))
-  const budgetN   = budget !== '' && budget != null ? parseFloat(budget) || 1000 : 1000
+  const numDays   = Math.max(1, Math.min(30, parseInt(days, 10) || 5))
+  const budgetN = Number(budget) || 1000 * (EXCHANGE_RATES[currency] ?? 1)
   const sym       = CURRENCY_SYMBOLS[currency] || '$'
   const hasBudget = budget !== '' && budget != null && String(budget).trim() !== ''
 
@@ -120,7 +125,10 @@ function transformAiResponse(aiData, params, plannerData) {
   const transportLabel = TRANSPORT_LABEL[transport]    || 'Mixed'
 
   // ── Map day objects ────────────────────────────────────────────────────
-  const itinerary = (aiData.days ?? []).slice(0, numDays).map((d) => ({
+  if (!Array.isArray(aiData?.days) || aiData.days.length !== numDays) {
+    throw new Error('Incomplete day-by-day itinerary.')
+  }
+  const itinerary = aiData.days.map((d) => ({
     dayNumber:     d.day         ?? 1,
     title:         d.title       ?? '',
     morning:       d.morning     ?? '',
@@ -130,6 +138,7 @@ function transformAiResponse(aiData, params, plannerData) {
     transport:     d.transport   ?? '',
     estimatedCost: d.estimatedCost ?? '',
     tips:          d.tips        ?? '',
+    stops:         Array.isArray(d.stops) ? d.stops.filter((name) => typeof name === 'string') : [],
   }))
 
   // ── Map budget breakdown — attach icons the UI expects ─────────────────
@@ -174,7 +183,7 @@ function transformAiResponse(aiData, params, plannerData) {
     pace:                    paceLabel,
     accommodation:           accomLabel,
     accommodationKey:        accommodation,
-    accommodationPriceRange: priceRange(accommodation),
+    accommodationPriceRange: priceRange(accommodation, currency),
     transport:               transportLabel,
     interests,
     currency,
@@ -191,7 +200,7 @@ function transformAiResponse(aiData, params, plannerData) {
     usingRealAttractions: (plannerData?.attractions ?? []).length > 0,
     dataNote:             null,
     restrictionsNote:     avoid.trim()
-                            ? `This plan considers your restrictions: ${avoid.trim()}.`
+                            ? `Traveler restrictions: ${avoid.trim()}.`
                             : null,
     realHotels,
     budgetBreakdown,
@@ -202,6 +211,8 @@ function transformAiResponse(aiData, params, plannerData) {
     transportInfo:  aiData.transportInfo ?? buildTransportInfo(destination, transport),
     bestTimeNote:   aiData.seasonalAdvice ?? aiData.bestTimeNote
                       ?? `Research the best season to visit ${destination} for your preferred activities.`,
+    travelStyleKey: travelStyle,
+    transportKey: transport,
     generatedAt:    new Date().toLocaleString(),
     source:         'openai',
   }
@@ -209,28 +220,12 @@ function transformAiResponse(aiData, params, plannerData) {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-const CURRENCY_SYMBOLS = {
-  USD: '$', EUR: '€', GBP: '£', AUD: 'A$',
-  CAD: 'C$', JPY: '¥', SGD: 'S$', CHF: 'CHF',
-}
-
-// Approximate USD conversion rates (mid-2024 reference; used for budget tier only)
-const ROUGH_USD_RATES = {
-  USD: 1, EUR: 1.08, GBP: 1.27, AUD: 0.65,
-  CAD: 0.73, JPY: 0.0065, SGD: 0.74, CHF: 1.12,
-}
-
 /**
  * Classify a total budget into a tier: 'low' | 'medium' | 'high'.
  * Converts to USD per day before comparing thresholds.
  */
 function classifyBudgetTier(totalBudget, numDays, currency) {
-  const rate = ROUGH_USD_RATES[currency] ?? 1
-  const perDayUSD = (totalBudget / numDays) * rate
+  const perDayUSD = totalBudget / (EXCHANGE_RATES[currency] ?? 1) / numDays
   if (perDayUSD < 80)  return 'low'
   if (perDayUSD < 250) return 'medium'
   return 'high'
@@ -257,34 +252,30 @@ function deriveBudgetLevel(travelStyle, budgetTier) {
  *
  * @param {object} dayBase     - day object with a `meals` property
  * @param {string} budgetLevel - 'low' | 'medium' | 'high'
- * @param {string} sym         - currency symbol
  */
-function applyBudgetToMeals(dayBase, budgetLevel, sym) {
-  const MEAL_RANGES = {
-    low:    { breakfast: `${sym}2–5`,    lunch: `${sym}4–8`,    dinner: `${sym}6–12`   },
-    medium: { breakfast: `${sym}5–12`,   lunch: `${sym}8–18`,   dinner: `${sym}15–28`  },
-    high:   { breakfast: `${sym}10–20`,  lunch: `${sym}15–30`,  dinner: `${sym}30–60`  },
+function localRange(lo, hi, currency) {
+  const rate = EXCHANGE_RATES[currency] ?? 1
+  const symbol = CURRENCY_SYMBOLS[currency] ?? currency + ' '
+  return symbol + Math.round(lo * rate) + '–' + Math.round(hi * rate)
+}
+
+function applyBudgetToMeals(dayBase, budgetLevel, currency) {
+  const tiers = {
+    low:    { breakfast: [2, 5], lunch: [4, 8], dinner: [6, 12] },
+    medium: { breakfast: [5, 12], lunch: [8, 18], dinner: [15, 28] },
+    high:   { breakfast: [10, 20], lunch: [15, 30], dinner: [30, 60] },
   }
-  const ranges = MEAL_RANGES[budgetLevel] ?? MEAL_RANGES.medium
-  const PRICE_RE = /~?\$\d+(?:[–\-]\$?\d+)?(?:\/person)?/g
-
-  if (!dayBase.meals) return dayBase
-
+  const ranges = tiers[budgetLevel] ?? tiers.medium
   const meals = { ...dayBase.meals }
-
-  if (meals.breakfast && PRICE_RE.test(meals.breakfast)) {
-    meals.breakfast = meals.breakfast.replace(PRICE_RE, ranges.breakfast)
+  for (const meal of Object.keys(ranges)) {
+    if (typeof meals[meal] === 'string') {
+      meals[meal] = meals[meal].replace(/\$\d+(?:[–-]\$?\d+)?/g,
+        () => localRange(...ranges[meal], currency))
+    }
   }
-  PRICE_RE.lastIndex = 0
-  if (meals.lunch && PRICE_RE.test(meals.lunch)) {
-    meals.lunch = meals.lunch.replace(PRICE_RE, ranges.lunch)
-  }
-  PRICE_RE.lastIndex = 0
-  if (meals.dinner && PRICE_RE.test(meals.dinner)) {
-    meals.dinner = meals.dinner.replace(PRICE_RE, ranges.dinner)
-  }
-
-  return { ...dayBase, meals }
+  const transport = dayBase.transport.replace(/\$(\d+)[–-]\$?(\d+)/g,
+    (_, lo, hi) => localRange(Number(lo), Number(hi), currency))
+  return { ...dayBase, meals, transport }
 }
 
 const STYLE_LABEL = {
@@ -348,7 +339,7 @@ const BUDGET_SPLITS = {
 
 // ─── Daily cost estimator ─────────────────────────────────────────────────────
 
-function dailyCostStr(sym, budget, numDays, accommodation, activityLevel = 'moderate') {
+function dailyCostStr(sym, budget, numDays, activityLevel = 'moderate') {
   const perDay   = budget / numDays
   const mult     = { light: 0.75, moderate: 1.0, active: 1.2 }[activityLevel] ?? 1.0
   const base     = Math.round(perDay * mult)
@@ -877,7 +868,7 @@ function buildAttractionDay(dest, dayNum, dayAttractions, opts) {
   // ── Tips ───────────────────────────────────────────────────────────────────
   const tips = `Pre-book entry tickets for ${a1.name} — popular attractions regularly sell out days in advance. Online booking often skips queues entirely, saving 45–90 minutes during peak season.`
 
-  return { title, morning, afternoon, evening, meals, transport: transportStr, tips }
+  return { title, morning, afternoon, evening, meals, transport: transportStr, tips, stops: dayAttractions.map((a) => a.name) }
 }
 
 // ─── Day scheduler ────────────────────────────────────────────────────────────
@@ -887,7 +878,6 @@ function buildDays(dest, numDays, opts) {
   const attractions = opts.attractions ?? []   // real DB attractions (may be empty)
   const {
     travelStyle   = 'balanced',
-    accommodation = 'mid',
     budget        = 1000,
     sym           = '$',
     currency      = 'USD',
@@ -964,9 +954,9 @@ function buildDays(dest, numDays, opts) {
     }
 
     // Apply budget-level meal-cost normalisation
-    dayBase = applyBudgetToMeals(dayBase, budgetLevel, sym)
+    dayBase = applyBudgetToMeals(dayBase, budgetLevel, currency)
 
-    dayBase.estimatedCost = dailyCostStr(sym, budget, numDays, accommodation, activityLevel)
+    dayBase.estimatedCost = dailyCostStr(sym, budget, numDays, activityLevel)
     days.push({ dayNumber: d, ...dayBase })
   }
 
@@ -975,42 +965,7 @@ function buildDays(dest, numDays, opts) {
 
 // ─── Hotel recommendations ────────────────────────────────────────────────────
 
-function buildHotels(dest, accommodation) {
-  const tier   = ACCOMMODATION_LABEL[accommodation] || 'Mid-range Hotels'
-  const styles = ['near the city centre', 'in the cultural quarter', 'close to the main attractions']
-
-  return [
-    {
-      name: `${dest} Grand Stay`,
-      area: `Central ${dest}`,
-      type: tier,
-      priceRange: priceRange(accommodation, 1),
-      description: `Well-located ${tier.toLowerCase()} ${styles[0]} with excellent reviews for cleanliness and service.`,
-      bestFor: 'First-time visitors who want convenience',
-      rating: 4.4,
-    },
-    {
-      name: `The Heritage ${dest}`,
-      area: `Old Town, ${dest}`,
-      type: tier,
-      priceRange: priceRange(accommodation, 1.2),
-      description: `Boutique-style property ${styles[1]} blending local character with modern comfort.`,
-      bestFor: 'Travellers who appreciate authentic local atmosphere',
-      rating: 4.6,
-    },
-    {
-      name: `${dest} View Suites`,
-      area: `Uptown, ${dest}`,
-      type: tier,
-      priceRange: priceRange(accommodation, 0.85),
-      description: `Great-value property ${styles[2]} with spacious rooms and free breakfast included.`,
-      bestFor: "Budget-conscious travellers who don't want to compromise on location",
-      rating: 4.2,
-    },
-  ]
-}
-
-function priceRange(accommodation, multiplier = 1) {
+function priceRange(accommodation, currency) {
   const bases = {
     hostel:    [8,   20],
     budget:    [30,  55],
@@ -1021,7 +976,7 @@ function priceRange(accommodation, multiplier = 1) {
     boutique:  [90,  160],
   }
   const [lo, hi] = bases[accommodation] ?? bases.mid
-  return `$${Math.round(lo * multiplier)}–${Math.round(hi * multiplier)}/night`
+  return localRange(lo, hi, currency)
 }
 
 // ─── Budget breakdown ─────────────────────────────────────────────────────────
@@ -1168,7 +1123,7 @@ function buildMockItinerary(params, plannerData = null) {
   const dest    = destination.trim() || 'your destination'
   const numDays = Math.max(1, Math.min(30, parseInt(days, 10) || 5))
   // Default to 1000 when no budget is provided so the breakdown is still useful.
-  const budgetN   = budget !== '' && budget !== null ? parseFloat(budget) || 1000 : 1000
+  const budgetN = Number(budget) || 1000 * (EXCHANGE_RATES[currency] ?? 1)
   const sym       = CURRENCY_SYMBOLS[currency] || '$'
   const hasBudget = budget !== '' && budget !== null && budget !== undefined && String(budget).trim() !== ''
 
@@ -1178,7 +1133,7 @@ function buildMockItinerary(params, plannerData = null) {
 
   // Restrictions note — shown prominently when the user has entered avoid text
   const restrictionsNote = avoid.trim()
-    ? `This plan considers your restrictions: ${avoid.trim()}.`
+    ? `Check the suggested activities and meals against your restrictions: ${avoid.trim()}.`
     : null
 
   // Real hotels from plannerData — top 3 by rating, must have a name
@@ -1207,9 +1162,9 @@ function buildMockItinerary(params, plannerData = null) {
       ? `With a total budget of ${sym}${budgetN.toLocaleString()} (${currency}), `
       : '') +
     `we've prioritised ${interestsText} and recommended ${accomLabel.toLowerCase()}.` +
-    (avoid ? ` Activities and situations involving ${avoid} have been avoided throughout.` : '') +
     (startingCity ? ` Your journey begins from ${startingCity}.` : '') +
-    (freePrompt ? ` Additional preferences have been incorporated from your custom request.` : '')
+    (startDate ? ` Your planned start date is ${startDate}.` : '') +
+    (freePrompt ? ` Review these sample suggestions against your request: ${freePrompt}` : '')
 
   const highlights = [
     `${numDays} unforgettable days in ${dest}`,
@@ -1228,7 +1183,7 @@ function buildMockItinerary(params, plannerData = null) {
     pace:             paceLabel,
     accommodation:    accomLabel,
     accommodationKey: accommodation,
-    accommodationPriceRange: priceRange(accommodation),
+    accommodationPriceRange: priceRange(accommodation, currency),
     transport:        transportLabel,
     interests,          // raw array for badge display
     currency,
@@ -1247,7 +1202,7 @@ function buildMockItinerary(params, plannerData = null) {
       attractions: dbAttractions,   // real DB attractions; empty [] = generic fallback
     }),
     // Inform the UI whether real DB data was used
-    usingRealAttractions: dbAttractions.length > 0,
+    usingRealAttractions: dbAttractions.length > 0 && numDays > 2,
     dataNote: dbAttractions.length === 0
       ? 'This itinerary uses general suggestions because detailed attractions are not available yet.'
       : null,
@@ -1258,6 +1213,8 @@ function buildMockItinerary(params, plannerData = null) {
     safetyNotes:      buildSafetyNotes(dest),
     transportInfo:    buildTransportInfo(dest, transport),
     bestTimeNote:     `Research the best season to visit ${dest} for your preferred activities. Peak tourist season means crowded attractions; shoulder season often offers the best balance of good weather and fewer crowds.`,
+    travelStyleKey: travelStyle,
+    transportKey: transport,
     generatedAt:      new Date().toLocaleString(),
   }
 }

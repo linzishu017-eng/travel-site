@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { search } from '../services/searchService'
 
-const TYPE_LABELS = {
-  country: 'Country',
-  region: 'Region',
-  attraction: 'Attraction',
-  hotel: 'Hotel',
+const TYPE_KEYS = {
+  country: 'favorites.countries', region: 'country.regionsHeading',
+  attraction: 'favorites.attractions', hotel: 'favorites.hotels',
 }
 
 // variant: 'navbar' | 'home'
@@ -18,7 +17,9 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
   const [activeIndex, setActiveIndex] = useState(-1)
 
   const debounceRef = useRef(null)
-  const cancelRef = useRef(false)
+  const requestRef = useRef(0)
+  const listId = useId()
+  const { t, i18n } = useTranslation()
   const containerRef = useRef(null)
   const inputRef = useRef(null)
   const navigate = useNavigate()
@@ -35,15 +36,27 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
     return () => document.removeEventListener('pointerdown', handlePointerDown)
   }, [])
 
+  useEffect(() => () => {
+    requestRef.current += 1
+    clearTimeout(debounceRef.current)
+  }, [])
+
+  useEffect(() => {
+    if (isOpen && activeIndex >= 0) {
+      document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [activeIndex, isOpen, listId])
+
   function handleChange(e) {
     const value = e.target.value
+    const requestId = ++requestRef.current
     setQuery(value)
+    setResults([])
     setActiveIndex(-1)
 
     clearTimeout(debounceRef.current)
 
     if (value.trim().length < 2) {
-      setResults([])
       setIsOpen(false)
       setIsLoading(false)
       return
@@ -51,18 +64,17 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
 
     setIsLoading(true)
     setIsOpen(true)
-    cancelRef.current = false
 
     debounceRef.current = setTimeout(async () => {
-      const data = await search(value)
-      if (cancelRef.current) return
+      const data = await search(value, i18n.language)
+      if (requestId !== requestRef.current) return
       setResults(data)
       setIsLoading(false)
     }, 300)
   }
 
   function handleClear() {
-    cancelRef.current = true
+    requestRef.current += 1
     clearTimeout(debounceRef.current)
     setQuery('')
     setResults([])
@@ -73,6 +85,9 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
   }
 
   function navigateTo(url) {
+    requestRef.current += 1
+    clearTimeout(debounceRef.current)
+    setIsLoading(false)
     setQuery('')
     setResults([])
     setIsOpen(false)
@@ -82,6 +97,13 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
   }
 
   function handleKeyDown(e) {
+    if (e.nativeEvent.isComposing) return
+    if (!isOpen && e.key === 'ArrowDown' && results.length) {
+      e.preventDefault()
+      setIsOpen(true)
+      setActiveIndex(0)
+      return
+    }
     if (!isOpen) return
 
     if (e.key === 'ArrowDown') {
@@ -92,13 +114,11 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
       setActiveIndex((i) => Math.max(i - 1, -1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (activeIndex >= 0 && results[activeIndex]) {
-        navigateTo(results[activeIndex].url)
-      }
+      const selected = results[Math.max(0, activeIndex)]
+      if (selected) navigateTo(selected.url)
     } else if (e.key === 'Escape') {
       setIsOpen(false)
       setActiveIndex(-1)
-      inputRef.current?.blur()
     }
   }
 
@@ -108,10 +128,12 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
     <div
       className={`search-box search-box--${variant}`}
       ref={containerRef}
-      role="combobox"
-      aria-expanded={isOpen}
-      aria-haspopup="listbox"
-      aria-owns="search-listbox"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setIsOpen(false)
+          setActiveIndex(-1)
+        }
+      }}
     >
       <div className="search-box__input-row">
         <span className="search-box__icon" aria-hidden="true">
@@ -129,17 +151,20 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
           ref={inputRef}
           type="search"
           className="search-box__input"
-          placeholder="Search countries, attractions…"
+          placeholder={t('discovery.search')}
           value={query}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onFocus={() => {
-            if (query.trim().length >= 2 && results.length > 0) setIsOpen(true)
+            if (query.trim().length >= 2) setIsOpen(true)
           }}
-          aria-label="Search"
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-haspopup="listbox"
+          aria-label={t('discovery.search')}
           aria-autocomplete="list"
-          aria-controls="search-listbox"
-          aria-activedescendant={activeIndex >= 0 ? `search-result-${activeIndex}` : undefined}
+          aria-controls={isOpen ? listId : undefined}
+          aria-activedescendant={isOpen && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
           autoComplete="off"
           spellCheck={false}
         />
@@ -149,8 +174,7 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
             type="button"
             className="search-box__clear"
             onClick={handleClear}
-            aria-label="Clear search"
-            tabIndex={-1}
+            aria-label={t('discovery.clear')}
           >
             ×
           </button>
@@ -158,40 +182,33 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
       </div>
 
       {isOpen && (
-        <ul
-          id="search-listbox"
-          role="listbox"
-          className="search-dropdown"
-          aria-label="Search results"
-        >
+        <div className="search-dropdown">
           {isLoading && (
-            <li className="search-dropdown__status" role="status">
-              Searching…
-            </li>
+            <div className="search-dropdown__status" role="status">
+              {t('discovery.searching')}
+            </div>
           )}
 
           {showEmpty && (
-            <li className="search-dropdown__status search-dropdown__empty" role="status">
-              No results found.
-            </li>
+            <div className="search-dropdown__status search-dropdown__empty" role="status">
+              {t('discovery.noResults')}
+            </div>
           )}
 
-          {!isLoading &&
-            results.map((result, i) => (
+          <ul id={listId} role="listbox" aria-label={t('discovery.results')} className="search-dropdown-options">
+            {results.map((result, i) => (
               <li
-                key={result.id}
-                id={`search-result-${i}`}
+                key={`${result.type}-${result.id}`}
+                id={`${listId}-${i}`}
                 role="option"
+                tabIndex={-1}
                 aria-selected={i === activeIndex}
                 className={`search-result${i === activeIndex ? ' search-result--active' : ''}`}
-                onPointerDown={(e) => {
-                  // Prevent input blur before click registers
-                  e.preventDefault()
-                  navigateTo(result.url)
-                }}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => navigateTo(result.url)}
               >
                 <span className={`search-result__badge search-result__badge--${result.type}`}>
-                  {TYPE_LABELS[result.type]}
+                  {t(TYPE_KEYS[result.type])}
                 </span>
                 <span className="search-result__name">{result.name}</span>
                 {result.subtitle && (
@@ -199,7 +216,8 @@ export default function SearchBox({ variant = 'navbar', onNavigate }) {
                 )}
               </li>
             ))}
-        </ul>
+          </ul>
+        </div>
       )}
     </div>
   )

@@ -14,6 +14,7 @@ const Country    = lazy(() => import('./pages/Country'))
 const Attraction = lazy(() => import('./pages/Attraction'))
 const Admin      = lazy(() => import('./pages/Admin'))
 const Favorites  = lazy(() => import('./pages/Favorites'))
+const TravelOffers = lazy(() => import('./pages/TravelOffers'))
 const AiPlanner  = lazy(() => import('./pages/AiPlanner'))
 const MyTrips    = lazy(() => import('./pages/MyTrips'))
 const TripDetail = lazy(() => import('./pages/TripDetail'))
@@ -87,6 +88,7 @@ function App() {
                 <Route path="/attraction/:id" element={<Attraction />} />
                 <Route path="/favorites" element={<Favorites />} />
                 <Route path="/ai-planner" element={<AiPlanner />} />
+                <Route path="/travel-offers" element={<TravelOffers />} />
                 <Route path="/my-trips" element={<MyTrips />} />
                 <Route path="/my-trips/:id" element={<TripDetail />} />
                 <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />

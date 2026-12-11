@@ -352,6 +352,60 @@
     "routeDestPopup": "Destination"
   },
   "common": {
-    "loading": "Loading page…"
+    "loading": "Loading page…",
+    "costFxLoading": "Updating rates…",
+    "costFxUnavailable": "Latest rates unavailable. Using the dated rate above.",
+    "costFxRetry": "Retry"
+  },
+  "discovery": {
+    "heading": "Discover destinations",
+    "fromFavorites": "Based on my favorites",
+    "landmarks": "Landmarks",
+    "relatedPlace": "Similar to {{place}}",
+    "relatedCountry": "In the same region as {{country}}",
+    "emptyFiltered": "No more destinations match this interest.",
+    "chooseInterest": "Choose an interest or save a favorite place to get suggestions.",
+    "navigation": "Main navigation",
+    "search": "Search countries and attractions",
+    "clear": "Clear search",
+    "results": "Search results",
+    "searching": "Searching…",
+    "noResults": "No results found."
+  },
+  "offers": {
+    "title": "Flights & stays"
+  },
+  "tripTools": {
+    "prefsSaved": "Preferences saved on this device.",
+    "prefsCleared": "Saved preferences cleared.",
+    "prefsApplied": "Preferences applied.",
+    "storageUnavailable": "This browser could not store these preferences.",
+    "preferences": "Travel preferences on this device",
+    "remember": "Remember these preferences",
+    "apply": "Use saved preferences",
+    "forget": "Forget preferences",
+    "prefsScope": "Currency, travel style, transport, accommodation and interests.",
+    "mapboxEstimate": "Mapbox route estimate",
+    "straight": "straight-line distance",
+    "directions": "Open directions",
+    "checking": "Checking…",
+    "lookup": "Check route",
+    "noLiveRoute": "A provider route could not be confirmed.",
+    "noDate": "Choose travel dates to check the forecast.",
+    "noLocation": "No forecast location could be identified.",
+    "outOfRange": "These dates are outside the available forecast.",
+    "invalidDate": "The start date is invalid.",
+    "noForecast": "The forecast service is unavailable.",
+    "partial": "The forecast covers part of the trip.",
+    "heading": "Route checks and travel sources",
+    "attractions": "Attractions",
+    "forecast": "Forecast",
+    "rain": "Rain probability",
+    "season": "Seasonal guide",
+    "sample": "Sample route",
+    "day": "Day",
+    "suggested": "Suggested stop order",
+    "transfer": "Transfer from the previous day",
+    "revised": "Stop order adjusted to reduce backtracking."
   }
 }

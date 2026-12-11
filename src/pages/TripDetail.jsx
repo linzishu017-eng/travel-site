@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fetchSavedTrip } from '../services/savedTripsService'
+import TripEvidence from '../components/TripEvidence'
 import TripExportActions from '../components/TripExportActions'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -243,6 +244,9 @@ export default function TripDetail() {
     safetyNotes,
     transportInfo,
     bestTimeNote:    td.bestTimeNote   ?? '',
+    route:           td.route ?? null,
+    evidence:        td.evidence ?? null,
+    source:          td.source ?? null,
     generatedAt:     td.generatedAt    ?? '',
   }
 
@@ -309,6 +313,8 @@ export default function TripDetail() {
             ))}
           </section>
         )}
+
+        <TripEvidence route={td.route} evidence={td.evidence} />
 
         {/* ── Budget breakdown ─────────────────────────────────── */}
         {budgetBreakdown.length > 0 && (

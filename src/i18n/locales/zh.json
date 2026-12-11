@@ -350,6 +350,60 @@
     "routeDestPopup": "目的地"
   },
   "common": {
-    "loading": "页面加载中…"
+    "loading": "页面加载中…",
+    "costFxLoading": "正在更新汇率…",
+    "costFxUnavailable": "暂时无法获取最新汇率，已使用上方日期的参考汇率。",
+    "costFxRetry": "重试"
+  },
+  "discovery": {
+    "heading": "发现目的地",
+    "fromFavorites": "根据我的收藏",
+    "landmarks": "地标",
+    "relatedPlace": "与你收藏的「{{place}}」类型相似",
+    "relatedCountry": "与你收藏的「{{country}}」位于同一地理区域",
+    "emptyFiltered": "没有更多符合这项兴趣的目的地。",
+    "chooseInterest": "选择一项兴趣或收藏喜欢的地点，即可查看推荐。",
+    "navigation": "主导航",
+    "search": "搜索国家和景点",
+    "clear": "清空搜索",
+    "results": "搜索结果",
+    "searching": "搜索中…",
+    "noResults": "未找到结果。"
+  },
+  "offers": {
+    "title": "机票与住宿"
+  },
+  "tripTools": {
+    "prefsSaved": "旅行偏好已保存在此设备上。",
+    "prefsCleared": "已清除保存的偏好。",
+    "prefsApplied": "已应用旅行偏好。",
+    "storageUnavailable": "此浏览器无法保存这些偏好。",
+    "preferences": "此设备上的旅行偏好",
+    "remember": "记住这些偏好",
+    "apply": "使用已保存的偏好",
+    "forget": "清除已保存的偏好",
+    "prefsScope": "包括币种、旅行风格、交通方式、住宿和兴趣。",
+    "mapboxEstimate": "Mapbox 路线估算",
+    "straight": "直线距离",
+    "directions": "打开路线导航",
+    "checking": "正在查询…",
+    "lookup": "查询路线",
+    "noLiveRoute": "暂时无法从路线服务商确认这段路线。",
+    "noDate": "选择旅行日期以查看天气预报。",
+    "noLocation": "无法确定天气预报地点。",
+    "outOfRange": "这些日期超出了可查询的预报范围。",
+    "invalidDate": "开始日期无效。",
+    "noForecast": "天气预报服务暂时不可用。",
+    "partial": "天气预报仅覆盖部分行程。",
+    "heading": "路线核查与旅行信息来源",
+    "attractions": "景点",
+    "forecast": "天气预报",
+    "rain": "降雨概率",
+    "season": "季节指南",
+    "sample": "示例路线",
+    "day": "天",
+    "suggested": "建议游览顺序",
+    "transfer": "从前一天终点出发的路段",
+    "revised": "已调整游览顺序以减少折返。"
   }
 }

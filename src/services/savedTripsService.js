@@ -79,6 +79,9 @@ export async function saveTrip(userId, formData, destMatch, itineraryData) {
       transportInfo:   itineraryData.transportInfo ?? {},
       bestTimeNote:    itineraryData.bestTimeNote ?? '',
       realHotels:      itineraryData.realHotels ?? [],
+      source:          itineraryData.source ?? null,
+      route:           itineraryData.route ?? null,
+      evidence:        itineraryData.evidence ?? null,
       generatedAt:     itineraryData.generatedAt ?? new Date().toISOString(),
     },
   }

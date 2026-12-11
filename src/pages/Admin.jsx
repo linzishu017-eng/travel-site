@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { hasSupabase } from '../config/supabase'
 import DataImportSection from '../components/admin/DataImportSection'
 import { indonesiaMockData } from '../data/indonesia'
@@ -117,6 +117,25 @@ const CROWD_LEVELS = ['Low', 'Moderate', 'High']
 const PRICE_RANGES = ['$', '$$', '$$$']
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
+
+function SearchableList({ items, label, fields, children }) {
+  const [query, setQuery] = useState('')
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const visible = words.length ? items.filter((item) => {
+    const text = fields.map((field) => String(item[field] ?? '')).join(' ').toLowerCase()
+    return words.every((word) => text.includes(word))
+  }) : items
+
+  return (
+    <>
+      <FormField label={label}>
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </FormField>
+      {words.length > 0 && <p role="status">{visible.length} of {items.length} records match.</p>}
+      <ul className="admin-list">{visible.map(children)}</ul>
+    </>
+  )
+}
 
 function SectionHeading({ title, count }) {
   return (
@@ -314,13 +333,13 @@ function CountriesSection({ countries, onAdd, onUpdate, onDelete }) {
       const newItem = { id: crypto.randomUUID(), ...payload }
       const err = await insertCountry(newItem)
       setIsSaving(false)
+      if (err) {
+        setSaveError(`Save failed: ${err}`)
+        return
+      }
       onAdd(newItem)
       setForm(EMPTY_COUNTRY)
-      if (err) {
-        setSaveError(`Saved locally. Supabase error: ${err}`)
-      } else {
-        setSaved(true)
-      }
+      setSaved(true)
     }
   }
 
@@ -328,8 +347,8 @@ function CountriesSection({ countries, onAdd, onUpdate, onDelete }) {
     <div className="admin-section">
       <SectionHeading title="Countries" count={countries.length} />
 
-      <ul className="admin-list">
-        {countries.map((c) => (
+      <SearchableList items={countries} label="Search countries by name, code or slug" fields={['name', 'code', 'slug']}>
+        {(c) => (
           <li key={c.id} className="admin-list__item">
             <span className="admin-list__name">{c.name}</span>
             {c.code && <span className="admin-list__meta">{c.code}</span>}
@@ -341,8 +360,8 @@ function CountriesSection({ countries, onAdd, onUpdate, onDelete }) {
               disabled={isSaving || !!deletingId}
             />
           </li>
-        ))}
-      </ul>
+        )}
+      </SearchableList>
 
       <div className="admin-form-card">
         <h3 className="admin-form-card__heading">
@@ -480,13 +499,13 @@ function RegionsSection({ regions, countries, onAdd, onUpdate, onDelete }) {
       const newItem = { id: crypto.randomUUID(), ...payload }
       const err = await insertRegion(newItem)
       setIsSaving(false)
+      if (err) {
+        setSaveError(`Save failed: ${err}`)
+        return
+      }
       onAdd(newItem)
       setForm(emptyRegion(countries))
-      if (err) {
-        setSaveError(`Saved locally. Supabase error: ${err}`)
-      } else {
-        setSaved(true)
-      }
+      setSaved(true)
     }
   }
 
@@ -494,8 +513,8 @@ function RegionsSection({ regions, countries, onAdd, onUpdate, onDelete }) {
     <div className="admin-section">
       <SectionHeading title="Regions" count={regions.length} />
 
-      <ul className="admin-list">
-        {regions.map((r) => (
+      <SearchableList items={regions} label="Search regions by name, country or slug" fields={['name', 'countryName', 'slug']}>
+        {(r) => (
           <li key={r.id} className="admin-list__item">
             <span className="admin-list__name">{r.name}</span>
             <span className="admin-list__meta">{r.countryName}</span>
@@ -507,8 +526,8 @@ function RegionsSection({ regions, countries, onAdd, onUpdate, onDelete }) {
               disabled={isSaving || !!deletingId}
             />
           </li>
-        ))}
-      </ul>
+        )}
+      </SearchableList>
 
       <div className="admin-form-card">
         <h3 className="admin-form-card__heading">
@@ -598,6 +617,14 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
   // Regions that belong to the selected country.
   const countryRegions = regions.filter((r) => r.countryId === form.countryId)
 
+  const [qualityFilter, setQualityFilter] = useState('all')
+  const filteredAttractions = attractions.filter((attraction) => {
+    if (qualityFilter === 'duplicates') return possibleDuplicates.has(attraction.id)
+    if (qualityFilter === 'missing-best-time') return !attraction.hasBestTime
+    if (qualityFilter === 'missing-coordinates') return attraction.latitude == null || attraction.longitude == null
+    return true
+  })
+
   function setField(field, value) {
     setForm((prev) => {
       const next = { ...prev, [field]: value }
@@ -653,8 +680,8 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
       countryId: form.countryId,
       regionId: form.regionId || null,
       region: regions.find((r) => r.id === form.regionId)?.name ?? '',
-      latitude: parseFloat(form.latitude) || null,
-      longitude: parseFloat(form.longitude) || null,
+      latitude: form.latitude === '' ? null : Number(form.latitude),
+      longitude: form.longitude === '' ? null : Number(form.longitude),
       description: form.description.trim(),
       imageUrl: form.imageUrl.trim(),
     }
@@ -682,13 +709,13 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
       }
       const err = await insertAttraction(newItem)
       setIsSaving(false)
+      if (err) {
+        setSaveError(`Save failed: ${err}`)
+        return
+      }
       onAdd(newItem)
       setForm(emptyAttraction(countries))
-      if (err) {
-        setSaveError(`Saved locally. Supabase error: ${err}`)
-      } else {
-        setSaved(true)
-      }
+      setSaved(true)
     }
   }
 
@@ -696,8 +723,17 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
     <div className="admin-section">
       <SectionHeading title="Attractions" count={attractions.length} />
 
-      <ul className="admin-list">
-        {attractions.map((a) => (
+      <FormField label="Attraction records">
+        <select value={qualityFilter} onChange={(event) => setQualityFilter(event.target.value)}>
+          <option value="all">All attractions</option>
+          <option value="duplicates">Possible duplicates</option>
+          <option value="missing-best-time">Missing best time data</option>
+          <option value="missing-coordinates">Missing map coordinates</option>
+        </select>
+      </FormField>
+      {qualityFilter !== 'all' && <p role="status">{filteredAttractions.length} matching attractions.</p>}
+      <SearchableList items={filteredAttractions} label="Search attractions by name, region or slug" fields={['name', 'region', 'slug']}>
+        {(a) => (
           <li key={a.id} className="admin-list__item">
             <span className="admin-list__name">{a.name}</span>
             <span className="admin-list__meta">{a.region}</span>
@@ -720,8 +756,8 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
               disabled={isSaving || !!deletingId}
             />
           </li>
-        ))}
-      </ul>
+        )}
+      </SearchableList>
 
       <div className="admin-form-card">
         <h3 className="admin-form-card__heading">
@@ -774,7 +810,7 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
             <FormField label="Latitude" hint="Decimal degrees, e.g. -8.34">
               <input
                 type="number"
-                step="any"
+                step="any" min={-90} max={90}
                 value={form.latitude}
                 onChange={(e) => setField('latitude', e.target.value)}
                 placeholder="-8.3405"
@@ -784,7 +820,7 @@ function AttractionsSection({ attractions, countries, regions, onAdd, onUpdate, 
             <FormField label="Longitude" hint="Decimal degrees, e.g. 115.09">
               <input
                 type="number"
-                step="any"
+                step="any" min={-180} max={180}
                 value={form.longitude}
                 onChange={(e) => setField('longitude', e.target.value)}
                 placeholder="115.092"
@@ -949,13 +985,13 @@ function HotelsSection({ hotels, attractions, onAdd, onUpdate, onDelete }) {
       const newItem = { id: crypto.randomUUID(), ...payload }
       const err = await insertHotel(newItem)
       setIsSaving(false)
+      if (err) {
+        setSaveError(`Save failed: ${err}`)
+        return
+      }
       onAdd(newItem)
       setForm(emptyHotel(attractions))
-      if (err) {
-        setSaveError(`Saved locally. Supabase error: ${err}`)
-      } else {
-        setSaved(true)
-      }
+      setSaved(true)
     }
   }
 
@@ -963,8 +999,8 @@ function HotelsSection({ hotels, attractions, onAdd, onUpdate, onDelete }) {
     <div className="admin-section">
       <SectionHeading title="Hotels" count={hotels.length} />
 
-      <ul className="admin-list">
-        {hotels.map((h) => (
+      <SearchableList items={hotels} label="Search hotels by name, area or attraction" fields={['name', 'area', 'attractionName']}>
+        {(h) => (
           <li key={h.id} className="admin-list__item">
             <span className="admin-list__name">{h.name}</span>
             <span className="admin-list__meta">{h.attractionName}</span>
@@ -979,8 +1015,8 @@ function HotelsSection({ hotels, attractions, onAdd, onUpdate, onDelete }) {
               disabled={isSaving || !!deletingId}
             />
           </li>
-        ))}
-      </ul>
+        )}
+      </SearchableList>
 
       <div className="admin-form-card">
         <h3 className="admin-form-card__heading">
@@ -1148,6 +1184,7 @@ function BestTimeSection({
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState(null)
 
+  const monthsInput = useRef(null)
   const missing = attractions.filter((a) => !a.hasBestTime)
 
   function setField(field, value) {
@@ -1228,10 +1265,10 @@ function BestTimeSection({
       const { id, error: insertErr } = await insertBestTime(payload)
       setIsSaving(false)
       if (insertErr) {
-        setSaveError(`Saved locally. Supabase error: ${insertErr}`)
-      } else {
-        setSaved(true)
+        setSaveError(`Save failed: ${insertErr}`)
+        return
       }
+      setSaved(true)
       const attraction = attractions.find((a) => a.id === payload.attractionId)
       onAdd({
         id: id ?? `local-bt-${Date.now()}`,
@@ -1251,8 +1288,8 @@ function BestTimeSection({
       <SectionHeading title="Best Time Data" count={bestTimeList.length} />
 
       {bestTimeList.length > 0 && (
-        <ul className="admin-list">
-          {bestTimeList.map((bt) => (
+        <SearchableList items={bestTimeList} label="Search best time records by attraction, month or crowd level" fields={['attractionName', 'bestMonths', 'crowdLevel']}>
+          {(bt) => (
             <li key={bt.id} className="admin-list__item">
               <span className="admin-list__name">{bt.attractionName}</span>
               <span className="admin-list__meta">
@@ -1266,8 +1303,8 @@ function BestTimeSection({
                 disabled={isSaving || !!deletingId}
               />
             </li>
-          ))}
-        </ul>
+          )}
+        </SearchableList>
       )}
 
       {missing.length > 0 && (
@@ -1278,7 +1315,17 @@ function BestTimeSection({
               <li key={a.id} className="admin-list__item">
                 <span className="admin-list__name">{a.name}</span>
                 <span className="admin-list__meta">{a.region}</span>
-                <span className="admin-badge admin-badge--warn">Missing</span>
+                <button type="button" className="admin-btn admin-btn--ghost" disabled={isSaving}
+                  onClick={() => {
+                    setEditingId(null)
+                    setSaved(false)
+                    setSaveError(null)
+                    setForm({ ...emptyBestTime(attractions), attractionId: a.id })
+                    monthsInput.current?.focus()
+                  }}
+                >
+                  Add best time
+                </button>
               </li>
             ))}
           </ul>
@@ -1317,6 +1364,7 @@ function BestTimeSection({
           >
             <input
               type="text"
+              ref={monthsInput}
               value={form.bestMonths}
               onChange={(e) => setField('bestMonths', e.target.value)}
               placeholder="Apr, May, Jun, Jul"

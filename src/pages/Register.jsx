@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 
 export default function Register() {
   const { signUp } = useAuth()
-  const navigate = useNavigate()
+  const returnTo = useLocation().state?.returnTo
   const { t } = useTranslation()
 
   const [email, setEmail] = useState('')
@@ -96,7 +96,7 @@ export default function Register() {
           <p className="auth-card__subtitle">
             {t('register.donePre')} <strong>{email}</strong>
             {t('register.doneMid')}{' '}
-            <Link to="/login" className="auth-card__link">
+            <Link to="/login" state={{ returnTo }} className="auth-card__link">
               {t('register.doneLogIn')}
             </Link>
             {t('register.donePost')}
@@ -178,7 +178,7 @@ export default function Register() {
 
         <p className="auth-card__footer">
           {t('register.hasAccount')}{' '}
-          <Link to="/login" className="auth-card__link">
+          <Link to="/login" state={{ returnTo }} className="auth-card__link">
             {t('register.signIn')}
           </Link>
         </p>

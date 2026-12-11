@@ -1,10 +1,14 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getDailyRanges } from '../utils/costEstimator'
+import { useExchangeRates } from '../hooks/useExchangeRates'
+import ExchangeRateNote from './ExchangeRateNote'
+import { ESTIMATOR_CURRENCIES, getDailyRanges } from '../utils/costEstimator'
 
 export default function CountryCostCard({ slug }) {
-  const { t } = useTranslation()
-  const ranges = useMemo(() => getDailyRanges(slug), [slug])
+  const { t, i18n } = useTranslation()
+  const [currency, setCurrency] = useState('USD')
+  const quote = useExchangeRates(currency)
+  const ranges = getDailyRanges(slug, currency, quote.rate, i18n.resolvedLanguage)
 
   const tiers = [
     { key: 'budget',   labelKey: 'planner.costTierBudget',   range: ranges.budget,   mod: '' },
@@ -15,6 +19,12 @@ export default function CountryCostCard({ slug }) {
   return (
     <div className="country-cost-card">
       <h3 className="country-cost-card__heading">{t('country.avgDailyCost')}</h3>
+      <label>
+        {t('country.factCurrency')}{' '}
+        <select value={currency} onChange={(event) => setCurrency(event.target.value)}>
+          {ESTIMATOR_CURRENCIES.map((code) => <option key={code}>{code}</option>)}
+        </select>
+      </label>
       <div className="country-cost-card__tiers">
         {tiers.map(({ key, labelKey, range, mod }) => (
           <div
@@ -22,12 +32,13 @@ export default function CountryCostCard({ slug }) {
             className={`country-cost-card__tier${mod ? ` country-cost-card__tier--${mod}` : ''}`}
           >
             <span className="country-cost-card__tier-label">{t(labelKey)}</span>
-            <span className="country-cost-card__tier-range">${range}</span>
+            <span className="country-cost-card__tier-range"><bdi>{range}</bdi></span>
             <span className="country-cost-card__tier-unit">/ {t('planner.costDay')}</span>
           </div>
         ))}
       </div>
-      <p className="country-cost-card__note">USD · {t('planner.costDisclaimer').split('.')[0]}.</p>
+      <ExchangeRateNote currency={currency} quote={quote} />
+      <p className="country-cost-card__note">{t('planner.costDisclaimer')}</p>
     </div>
   )
 }

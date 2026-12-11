@@ -350,6 +350,60 @@
     "routeDestPopup": "目的地"
   },
   "common": {
-    "loading": "ページを読み込み中…"
+    "loading": "ページを読み込み中…",
+    "costFxLoading": "為替レートを更新中…",
+    "costFxUnavailable": "最新のレートを取得できないため、上記の日付のレートを使用しています。",
+    "costFxRetry": "再試行"
+  },
+  "discovery": {
+    "heading": "旅行先を探す",
+    "fromFavorites": "お気に入りをもとに選ぶ",
+    "landmarks": "ランドマーク",
+    "relatedPlace": "「{{place}}」と同じタイプのスポット",
+    "relatedCountry": "「{{country}}」と同じ地域",
+    "emptyFiltered": "この条件に合うほかの旅行先はありません。",
+    "chooseInterest": "興味のあるテーマを選ぶか、場所をお気に入りに追加すると、おすすめが表示されます。",
+    "navigation": "メインナビゲーション",
+    "search": "国や観光スポットを検索",
+    "clear": "検索をクリア",
+    "results": "検索結果",
+    "searching": "検索中…",
+    "noResults": "検索結果はありません。"
+  },
+  "offers": {
+    "title": "航空券・宿泊"
+  },
+  "tripTools": {
+    "prefsSaved": "この端末に旅行設定を保存しました。",
+    "prefsCleared": "保存済みの設定を削除しました。",
+    "prefsApplied": "旅行設定を適用しました。",
+    "storageUnavailable": "このブラウザーには旅行設定を保存できませんでした。",
+    "preferences": "この端末の旅行設定",
+    "remember": "この設定を記憶する",
+    "apply": "保存済みの設定を使う",
+    "forget": "保存済みの設定を削除",
+    "prefsScope": "通貨、旅行スタイル、交通手段、宿泊施設、興味のあるテーマ。",
+    "mapboxEstimate": "Mapbox による経路の推定",
+    "straight": "直線距離",
+    "directions": "道順を開く",
+    "checking": "確認中…",
+    "lookup": "経路を確認",
+    "noLiveRoute": "経路サービスでこのルートを確認できませんでした。",
+    "noDate": "天気予報を確認するには旅行日を選んでください。",
+    "noLocation": "予報の対象地点を特定できませんでした。",
+    "outOfRange": "この日程は予報の対象期間外です。",
+    "invalidDate": "開始日が正しくありません。",
+    "noForecast": "天気予報サービスを利用できません。",
+    "partial": "天気予報は旅程の一部を対象としています。",
+    "heading": "経路の確認と旅行情報の出典",
+    "attractions": "観光スポット",
+    "forecast": "天気予報",
+    "rain": "降水確率",
+    "season": "季節のガイド",
+    "sample": "サンプルルート",
+    "day": "日",
+    "suggested": "おすすめの訪問順",
+    "transfer": "前日の最終地点からの移動",
+    "revised": "引き返す区間を減らすために訪問順を調整しました。"
   }
 }
