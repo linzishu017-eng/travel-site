@@ -140,8 +140,8 @@ export async function search(query, locale = 'en') {
       subtitle: a.regions?.name ?? '',
       url:      `/attraction/${a.slug}`,
     }))
-    deduplicateAttractions(rawAttrResults).forEach(({ slug: _slug, ...r }) =>
-      results.push(r),
+    deduplicateAttractions(rawAttrResults).forEach(({ id, type, name, subtitle, url }) =>
+      results.push({ id, type, name, subtitle, url }),
     )
 
     ;(hotels ?? []).filter((h) => h.attractions?.slug).forEach((h) =>

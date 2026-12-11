@@ -8,7 +8,7 @@ export default function Login() {
   const navigate = useNavigate()
   const requestedPage = useLocation().state?.returnTo
   const returnTo = typeof requestedPage === 'string' && (
-    requestedPage === '/travel-offers' || /^\/country\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedPage)
+    requestedPage.split('?')[0] === '/travel-offers' || /^\/country\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedPage)
   ) ? requestedPage : '/'
   const { t } = useTranslation()
 

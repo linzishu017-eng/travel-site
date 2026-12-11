@@ -4,7 +4,11 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const origin = new URL(process.env.SMOKE_BASE_URL || 'http://127.0.0.1:4173').origin
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
+  args: process.platform === 'win32' ? ['--disable-crash-reporter', '--disable-crashpad-for-testing'] : [],
+})
 
 try {
   const context = await browser.newContext({
@@ -65,7 +69,11 @@ try {
   assert.ok(requests.some(request => request.destination === 'Japan' && Number(request.days) === 2))
   assert.equal(await page.locator('.planner-day-card').count(), 2)
   const evidence = await openDetails('Route checks and travel sources')
-  await evidence.locator('summary').filter({ hasText: /^Day 1\b/i }).waitFor()
+  const firstDay = evidence.locator('summary').filter({ hasText: /^Day 1\b/i })
+  await firstDay.click()
+  const catalogueNames = requests.at(-1).plannerData.attractions.map(place => place.name)
+  const routeText = await firstDay.locator('..').innerText()
+  assert.ok(catalogueNames.some(name => routeText.includes(name)), 'A short offline trip should include a retrieved attraction')
   await evidence.locator('summary').filter({ hasText: /^Day 2\b/i }).waitFor()
 
   // Verify that search remains accessible to a mobile keyboard user.

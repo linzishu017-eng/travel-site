@@ -4,61 +4,43 @@ import { supabase, hasSupabase } from '../config/supabase'
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [sessionState, setSessionState] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const user = sessionState?.user ?? null
+  const loading = hasSupabase() && sessionState === null
+  const role = user && profile?.session === sessionState ? profile.role : null
+  const roleLoading = Boolean(user && role === null)
 
-  // role is fetched from the `profiles` table after each sign-in.
-  //   null    = not yet determined
-  //   'user'  = regular user (default)
-  //   'admin' = administrator
-  const [role, setRole] = useState(null)
-  const [roleLoading, setRoleLoading] = useState(false)
-
-  // ── 1. Auth session listener ────────────────────────────────────────────────
   useEffect(() => {
-    if (!hasSupabase()) {
-      setLoading(false)
-      return
-    }
-
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-    })
-
-    // Listen for auth changes (sign-in, sign-out, token refresh)
+    if (!hasSupabase()) return
+    // Supabase sends INITIAL_SESSION after restoring the session, followed by
+    // sign-in, sign-out and refresh events through this same subscription.
+    let active = true
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
+      if (active) setSessionState({ user: session?.user ?? null })
     })
-
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
   }, [])
 
-  // ── 2. Role fetch — runs whenever the authenticated user changes ────────────
   useEffect(() => {
-    if (!hasSupabase() || !user) {
-      setRole(null)
-      setRoleLoading(false)
-      return
+    if (!sessionState?.user) return
+    let active = true
+    async function loadRole() {
+      try {
+        const { data, error } = await supabase.from('profiles')
+          .select('role').eq('id', sessionState.user.id).single()
+        const role = !error && data?.role === 'admin' ? 'admin' : 'user'
+        if (active) setProfile({ session: sessionState, role })
+      } catch {
+        if (active) setProfile({ session: sessionState, role: 'user' })
+      }
     }
-
-    setRoleLoading(true)
-    supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-      .then(({ data }) => {
-        // If no profile row exists yet, default to 'user' (fail secure)
-        setRole(data?.role ?? 'user')
-        setRoleLoading(false)
-      })
-      .catch(() => {
-        setRole('user')
-        setRoleLoading(false)
-      })
-  }, [user])
+    loadRole()
+    return () => { active = false }
+  }, [sessionState])
 
   // ── 3. Auth actions ─────────────────────────────────────────────────────────
   async function signIn(email, password) {

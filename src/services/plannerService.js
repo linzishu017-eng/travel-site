@@ -1,47 +1,18 @@
 import { CURRENCY_SYMBOLS, EXCHANGE_RATES } from '../utils/costEstimator'
-import { applyTravelRouteRepairs, buildTravelRoute } from './travelRouteTools'
+import { createTravelLeg } from './travelRouteTools.js'
 
-/**
- * Generate a trip itinerary.
- *
- * Attempts to call the server-side OpenAI endpoint (/api/generate-itinerary).
- * Falls back silently to the local mock when the endpoint is unavailable, the
- * API key is missing, or any error occurs — callers always get a usable result.
- *
- * @param {object}      params       - Form values from AiPlanner
- * @param {object|null} plannerData  - Pre-fetched Supabase data (attractions, regions, hotels)
- */
+let workflow
+
+async function generateDraft(params, plannerData) {
+  const aiData = await callOpenAI(params, plannerData)
+  return transformAiResponse(aiData, params, plannerData)
+}
+
 export async function generateItinerary(params, plannerData = null) {
-  let result
-  try {
-    const aiData = await callOpenAI(params, plannerData)
-    result = transformAiResponse(aiData, params, plannerData)
-  } catch (err) {
-    console.warn('[plannerService] Using the local itinerary:', err.message)
-    result = {
-      ...buildMockItinerary(params, plannerData),
-      source: 'mock',
-      aiError: err.userMessage || 'AI itinerary generation failed.',
-    }
-  }
-  const attractions = plannerData?.attractions ?? []
-  let route = buildTravelRoute(result.itinerary, attractions, params)
-  const itinerary = applyTravelRouteRepairs(result.itinerary, route)
-  if (itinerary !== result.itinerary) route = buildTravelRoute(itinerary, attractions, params)
-  const evidence = plannerData?.evidence ?? null
-  const forecast = evidence?.weather?.days ?? []
-  const reviewed = result.source === 'mock' && forecast.length
-    ? itinerary.map((day, index) => {
-        const date = route.days[index]?.date
-        const weather = forecast.find((entry) => entry.date === date)
-        if (!(weather?.rainPct >= 60)) return day
-        return {
-          ...day,
-          tips: `The forecast for ${evidence.weather.location} gives a ${weather.rainPct}% chance of rain. Keep an indoor alternative for outdoor visits. ${day.tips}`,
-        }
-      })
-    : itinerary
-  return { ...result, itinerary: reviewed, route, evidence }
+  const { createItineraryWorkflow } = await import('./itineraryWorkflow.js')
+  workflow ??= createItineraryWorkflow(generateDraft, buildMockItinerary)
+  const { result } = await workflow.invoke({ params, plannerData }, { recursionLimit: 10 })
+  return result
 }
 
 // ─── OpenAI API call ──────────────────────────────────────────────────────────
@@ -789,86 +760,81 @@ function assignAttractionsToDays(numDays, attractions, interests) {
   return assignment
 }
 
-/**
- * Build a single day card using real attraction data from the database.
- *
- * @param {string}   dest           - Destination display name
- * @param {number}   dayNum
- * @param {Array}    dayAttractions - 1–3 attraction objects assigned to this day
- * @param {object}   opts           - Form options (travelStyle, transport, etc.)
- */
-function buildAttractionDay(dest, dayNum, dayAttractions, opts) {
-  const {
-    travelStyle  = 'balanced',
-    transport    = 'mixed',
-  } = opts
+function describeVisit(place) {
+  const location = place.region ? ' in ' + place.region : ''
+  return `Visit ${place.name}${location}.` + (place.description ? ' ' + place.description.trim() : '')
+}
 
-  const isPacked  = travelStyle === 'packed'
-  const isRelaxed = travelStyle === 'relaxed'
-  const isLuxury  = travelStyle === 'luxury'
-
-  const [a1, a2, a3] = dayAttractions
-  const r1 = a1.region || dest
-  const r2 = a2?.region || ''
-
-  // ── Title ──────────────────────────────────────────────────────────────────
-  const uniqueRegions = [...new Set(dayAttractions.map((a) => a.region).filter(Boolean))]
-  let title
-  if (uniqueRegions.length === 1) {
-    title = `Exploring ${uniqueRegions[0]} — ${a1.name}${a2 ? ' & more' : ''}`
-  } else if (a2) {
-    title = `${a1.name} & ${a2.name}`
-  } else {
-    title = `Visiting ${a1.name}`
+function transferCheck(transport) {
+  const checks = {
+    walking: 'Check pedestrian access, walking distance and crossings before setting out.',
+    public: 'Check the local timetable for stops, connections and the last service.',
+    driving: 'Check road access, driving time and parking before setting out.',
+    mixed: 'Compare local walking, transit or driving options and confirm the transfer time.',
   }
+  return checks[transport] ?? checks.mixed
+}
 
-  // ── Morning (first attraction) ─────────────────────────────────────────────
-  const morning = isPacked
-    ? `Beat the crowds with an early arrival at ${a1.name}${a1.region ? ` in ${r1}` : ''}. This is one of ${dest}'s standout highlights — explore thoroughly before the midday rush.`
-    : isLuxury
-    ? `A private guided visit to ${a1.name}${a1.region ? ` in ${r1}` : ''} — expert commentary, skip-the-queue access, and full freedom to linger in the areas that captivate you most.`
-    : isRelaxed
-    ? `A relaxed morning at ${a1.name}${a1.region ? ` in ${r1}` : ''}. No rush — take your time absorbing the atmosphere, grab a coffee nearby, and move at your own pace.`
-    : `Start the day at ${a1.name}${a1.region ? ` in ${r1}` : ''}. Arrive early for shorter queues and the best light. Allow at least 1–2 hours to explore properly.`
-
-  // ── Afternoon (second attraction or nearby wander) ─────────────────────────
-  const crossRegion = a2 && r2 && r2 !== r1
-  const afternoon = a2
-    ? isPacked
-      ? `Push straight to ${a2.name}${crossRegion ? ` in ${r2}` : ''} after lunch — back-to-back sightseeing keeps the momentum going in ${dest}.`
-      : `After lunch, make your way to ${a2.name}${crossRegion ? ` in the ${r2} area` : ''}. Spend the afternoon here at a comfortable pace — there's no need to rush.`
-    : isRelaxed
-    ? `A slow afternoon in the area around ${r1} — browse local shops, find a shaded café, and let the neighbourhood reveal itself.`
-    : `Explore the streets surrounding ${a1.name}. The area around ${r1} usually holds neighbourhood gems — cafés, local markets, and quieter corners most visitors miss.`
-
-  // ── Evening (third attraction or a gentle close) ────────────────────────────
-  const evening = a3
-    ? `End the day at ${a3.name}${a3.region && a3.region !== r1 ? ` in ${a3.region}` : ''} — best appreciated in the softer evening light before heading to dinner.`
-    : isRelaxed
-    ? `Back to the city centre for a quiet dinner. Pick a neighbourhood restaurant that caught your eye earlier — tonight is for comfort and reflection.`
-    : `Return to base for dinner. Today covered some of ${dest}'s finest ground — a well-earned meal at a local restaurant rounds it off perfectly.`
-
-  // ── Meals ──────────────────────────────────────────────────────────────────
-  const meals = {
-    breakfast: 'Hotel breakfast or a nearby café before heading out',
-    lunch: `Quick lunch close to ${a1.name} — a local café or food stall keeps the day moving (~$8–15)`,
-    dinner: isLuxury
-      ? `Fine-dining restaurant near ${uniqueRegions[0] || dest} (~$50–100/person)`
-      : `Restaurant in ${uniqueRegions[0] || dest} or back at your accommodation area (~$15–25/person)`,
+function buildAttractionDay(dest, dayAttractions, opts) {
+  const [first, second, third] = dayAttractions
+  const area = first.region || dest
+  return {
+    title: second ? `${first.name} and ${second.name}` : first.name,
+    morning: describeVisit(first),
+    afternoon: second ? describeVisit(second) : `Keep the afternoon open to explore ${area} at your own pace.`,
+    evening: third ? describeVisit(third) : `Choose a dinner spot near your last stop or on the way back to your accommodation.`,
+    meals: {
+      breakfast: 'Breakfast near your starting point.',
+      lunch: `Look for a lunch spot near ${first.name} (~$8–15/person).`,
+      dinner: opts.travelStyle === 'luxury'
+        ? 'Consider a sit-down dinner (~$50–100/person).'
+        : 'Look for a local restaurant on your return route (~$15–25/person).',
+    },
+    transport: transferCheck(opts.transport),
+    tips: `Check opening hours, entry requirements and accessibility for ${first.name} on your travel date.`,
+    stops: dayAttractions.map(place => place.name),
   }
+}
 
-  // ── Transport ──────────────────────────────────────────────────────────────
-  const attrList = dayAttractions.map((a) => a.name).join(' → ')
-  const transportStr = transport === 'walking'
-    ? `Check walking distances for ${attrList} in advance — some stretches may need a short bus or tram ride.`
-    : transport === 'public'
-    ? `Metro or bus links ${attrList}. Check the local transit app the night before for the fastest route.`
-    : `Walking + short taxi/ride-share hops: ${attrList}. Budget ~$5–15 for local transport today.`
+// The input catalogue is already ranked by location and interests. Keep its first
+// choice and add a second stop only when coordinates support a short transfer.
+function shortTripStops(attractions, transport) {
+  if (!attractions.length) return []
+  const [first, ...others] = attractions
+  const maxKm = transport === 'walking' ? 2.5 : 12
+  const next = others.find(place => {
+    if (place.name === first.name) return false
+    const { distanceKm } = createTravelLeg(first, place, transport)
+    return distanceKm != null && distanceKm <= maxKm
+  })
+  return next ? [first, next] : [first]
+}
 
-  // ── Tips ───────────────────────────────────────────────────────────────────
-  const tips = `Pre-book entry tickets for ${a1.name} — popular attractions regularly sell out days in advance. Online booking often skips queues entirely, saving 45–90 minutes during peak season.`
-
-  return { title, morning, afternoon, evening, meals, transport: transportStr, tips, stops: dayAttractions.map((a) => a.name) }
+function buildShortDay(dest, day, numDays, stops, opts) {
+  const arrival = day === 1
+  const departure = day === numDays
+  const oneDay = arrival && departure
+  const first = arrival ? stops[0] : stops[1]
+  const optional = oneDay && opts.travelStyle !== 'relaxed' ? stops[1] : null
+  const dayStops = [first, optional].filter(Boolean)
+  const arrivalText = `Arrive in ${dest}${opts.startingCity ? ' from ' + opts.startingCity : ''}. Allow time for the transfer to your first stop.`
+  const departureText = 'Leave time to collect your bags and reach your departure point. Confirm the timetable or check-in cutoff for your booking.'
+  return {
+    title: [arrival ? 'Arrival' : '', first?.name || dest, departure ? 'Departure' : ''].filter(Boolean).join(' · '),
+    morning: arrival ? arrivalText : first ? describeVisit(first) : `Have breakfast and leave the morning open in ${dest}.`,
+    afternoon: arrival && first
+      ? describeVisit(first) + (optional ? ` If time allows, visit ${optional.name} nearby after checking the route and its hours.` : '')
+      : departure ? 'Check out, collect your bags and confirm the onward journey.' : 'Explore near your arrival point as time allows.',
+    evening: departure ? departureText : 'Have dinner near your last stop and return to your accommodation.',
+    transport: transferCheck(opts.transport),
+    tips: dayStops.length ? 'Check the opening hours for each planned visit against your arrival and departure times.' : 'Confirm your arrival and onward transport before choosing additional stops.',
+    meals: {
+      breakfast: arrival ? 'Breakfast before arrival or en route.' : 'Breakfast near your accommodation.',
+      lunch: first ? `Find a lunch spot near ${first.name} (~$8–15/person).` : 'Lunch near your route (~$8–15/person).',
+      dinner: departure ? 'Dinner before departure or en route.' : 'Dinner near your accommodation (~$15–25/person).',
+    },
+    stops: dayStops.map(place => place.name),
+  }
 }
 
 // ─── Day scheduler ────────────────────────────────────────────────────────────
@@ -903,18 +869,19 @@ function buildDays(dest, numDays, opts) {
   if (!pool.includes('foodculture')) pool.push('foodculture')
   pool.push('relax')
 
-  // Assign real attractions to specific day numbers
-  const attractionAssignment = attractions.length > 0
-    ? assignAttractionsToDays(numDays, attractions, interests)
-    : {}
+  const shortStops = numDays <= 2 ? shortTripStops(attractions, opts.transport) : []
+  const attractionAssignment = numDays > 2 ? assignAttractionsToDays(numDays, attractions, interests) : {}
 
   const days = []
 
   for (let d = 1; d <= numDays; d++) {
     let dayBase
-    let activityLevel = 'moderate'
+    let activityLevel
 
-    if (d === 1) {
+    if (numDays <= 2) {
+      dayBase = buildShortDay(dest, d, numDays, shortStops, optsWithBudget)
+      activityLevel = 'light'
+    } else if (d === 1) {
       // Arrival day — always generic
       dayBase = buildArrivalDay(dest, optsWithBudget)
       activityLevel = 'light'
@@ -927,7 +894,7 @@ function buildDays(dest, numDays, opts) {
 
       if (dayAttractions.length > 0) {
         // ── Real-attraction day ──────────────────────────────────────────────
-        dayBase       = buildAttractionDay(dest, d, dayAttractions, optsWithBudget)
+        dayBase       = buildAttractionDay(dest, dayAttractions, optsWithBudget)
         activityLevel = travelStyle === 'packed' ? 'active' : 'moderate'
       } else {
         // ── Generic fallback day ─────────────────────────────────────────────
@@ -1194,6 +1161,7 @@ function buildMockItinerary(params, plannerData = null) {
       interests,
       travelStyle,
       pace: derivedPace,
+      startingCity,
       accommodation,
       transport,
       budget: budgetN,
@@ -1202,7 +1170,7 @@ function buildMockItinerary(params, plannerData = null) {
       attractions: dbAttractions,   // real DB attractions; empty [] = generic fallback
     }),
     // Inform the UI whether real DB data was used
-    usingRealAttractions: dbAttractions.length > 0 && numDays > 2,
+    usingRealAttractions: dbAttractions.length > 0,
     dataNote: dbAttractions.length === 0
       ? 'This itinerary uses general suggestions because detailed attractions are not available yet.'
       : null,

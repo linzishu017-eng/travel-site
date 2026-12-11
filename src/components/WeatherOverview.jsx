@@ -35,23 +35,23 @@ function getSummaryInfo(temperature, precipitation, weathercode) {
 }
 
 export default function WeatherOverview({ capital, t }) {
-  const [weather,  setWeather]  = useState(null)
-  const [loading,  setLoading]  = useState(false)
-  const [hasError, setHasError] = useState(false)
+  return <CapitalWeather key={capital || ''} capital={capital} t={t} />
+}
+
+function CapitalWeather({ capital, t }) {
+  // An unresolved request has no value; null represents a completed request without data.
+  const [weather, setWeather] = useState(undefined)
 
   useEffect(() => {
     if (!capital) return
     let cancelled = false
-    setLoading(true)
-    setHasError(false)
-    setWeather(null)
 
     fetchCapitalWeather(capital)
       .then((data) => {
-        if (!cancelled) { setWeather(data); setLoading(false) }
+        if (!cancelled) setWeather(data ?? null)
       })
       .catch(() => {
-        if (!cancelled) { setHasError(true); setLoading(false) }
+        if (!cancelled) setWeather(null)
       })
 
     return () => { cancelled = true }
@@ -63,9 +63,9 @@ export default function WeatherOverview({ capital, t }) {
 
       {!capital ? (
         <p className="weather-overview__notice">{t('country.weatherNoCapital')}</p>
-      ) : loading ? (
+      ) : weather === undefined ? (
         <p className="panel-placeholder">{t('country.weatherLoading')}</p>
-      ) : hasError || !weather ? (
+      ) : !weather ? (
         <p className="weather-overview__notice">{t('country.weatherError')}</p>
       ) : (
         <>

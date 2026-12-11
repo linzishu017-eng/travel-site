@@ -212,10 +212,12 @@ export function buildTravelRoute(itinerary, attractions, options = {}) {
     const suggestedStops = shorterOrder(stops, extracted[i+1]?.stops[0])
     const slotOrder = slots.map(matches => matches[0]?.name)
     const canApply = !!suggestedStops && !day.routeRevision && stops.length === TIME_SLOTS.length &&
+      (!options.language || /^en(?:-|$)/i.test(options.language)) &&
       slots.every(matches => matches.length === 1) && slotOrder.every((name, j) => name === stops[j].name) &&
       new Set(slotOrder).size === slotOrder.length &&
       ![options.avoid, options.restrictions, options.freePrompt].some(s => typeof s === 'string' && s.trim()) &&
-      !FIXED_TIME.test([day.title, ...TIME_SLOTS.map(s => day[s]), day.tips, day.transport].join(' '))
+      !FIXED_TIME.test([day.title, ...TIME_SLOTS.map(s => day[s]), day.tips, day.transport].join(' ')) &&
+      !TIME_SLOTS.some(slot => /\b(?:morning|afternoon|evening|breakfast|lunch|dinner|after dark)\b/i.test(day[slot]))
     const date = start === null ? null : new Date(start + i * DAY_MS).toISOString().split('T')[0]
     return { dayNumber: i + 1, date, stops, arrivalLeg, legs, warnings, suggestedStops,
       canApply, revised: Boolean(day.routeRevision) }
@@ -231,9 +233,8 @@ export function applyTravelRouteRepairs(itinerary, route) {
     if (!check?.canApply) return day
     const names = check.suggestedStops.map(stop => stop.name)
     const next = { ...day, stops: names, routeRevision: 'Stops reordered to reduce geographic backtracking.' }
-    for (let j = 0; j < TIME_SLOTS.length; j++) {
-      if (names[j] !== check.stops[j].name) next[TIME_SLOTS[j]] = 'Visit ' + names[j] + '. Check opening hours before departure.'
-    }
+    const activities = new Map(check.stops.map((stop, index) => [stop.name, day[TIME_SLOTS[index]]]))
+    for (let j = 0; j < TIME_SLOTS.length; j++) next[TIME_SLOTS[j]] = activities.get(names[j])
     next.transport = 'Suggested stop order: ' + names.join(' → ') + '. Check connections and opening hours.'
     return next
   })

@@ -661,10 +661,12 @@ export async function fetchAttractionsFromOSM(country, regionName = '', limit = 
       if (err.name === 'AbortError') {
         throw new Error(
           'OpenStreetMap request timed out. Try a smaller region or use Curated Dataset instead.',
+          { cause: err },
         )
       }
       throw new Error(
         'Could not reach OpenStreetMap. Check your internet connection and try again.',
+        { cause: err },
       )
     }
 
@@ -682,9 +684,10 @@ export async function fetchAttractionsFromOSM(country, regionName = '', limit = 
       if (err.name === 'AbortError') {
         throw new Error(
           'OpenStreetMap request timed out. Try a smaller region or use Curated Dataset instead.',
+          { cause: err },
         )
       }
-      throw new Error('Unexpected response from OpenStreetMap. Try again.')
+      throw new Error('Unexpected response from OpenStreetMap. Try again.', { cause: err })
     }
 
     if (!Array.isArray(data.elements)) {
@@ -706,24 +709,26 @@ export async function fetchAttractionsFromOSM(country, regionName = '', limit = 
       seen.add(name)
 
       raw.push({
-        name,
-        slug: slugify(name),
-        latitude: lat,
-        longitude: lon,
-        description: el.tags?.['description:en'] || el.tags?.description || '',
-        imageUrl: '',
-        _score: tagScore(el.tags ?? {}) + (el.tags?.['name:en'] ? 0.5 : 0),
+        score: tagScore(el.tags ?? {}) + (el.tags?.['name:en'] ? 0.5 : 0),
+        attraction: {
+          name,
+          slug: slugify(name),
+          latitude: lat,
+          longitude: lon,
+          description: el.tags?.['description:en'] || el.tags?.description || '',
+          imageUrl: '',
+        },
       })
     }
 
     // Sort by score descending, then shorter name (proxy for fame), then alpha
     raw.sort((a, b) => {
-      if (b._score !== a._score) return b._score - a._score
-      if (a.name.length !== b.name.length) return a.name.length - b.name.length
-      return a.name.localeCompare(b.name)
+      if (b.score !== a.score) return b.score - a.score
+      if (a.attraction.name.length !== b.attraction.name.length) return a.attraction.name.length - b.attraction.name.length
+      return a.attraction.name.localeCompare(b.attraction.name)
     })
 
-    return raw.slice(0, limit).map(({ _score: _s, ...rest }) => rest)
+    return raw.slice(0, limit).map(({ attraction }) => attraction)
   } finally {
     clearTimeout(timeoutId)
   }

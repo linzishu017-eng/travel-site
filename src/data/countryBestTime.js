@@ -26,15 +26,15 @@ const COUNTRY_BEST_TIME = {
   },
   'south-korea': {
     months:  'April–June and September–November',
-    summary: 'Spring brings cherry blossoms to Seoul\'s parks and Jeju Island\'s hillsides, while autumn paints the mountains and Gyeongbokgung Palace grounds in vivid foliage. Both seasons offer mild temperatures and dry conditions ideal for exploring temples, street food markets, and the coastal villages of Busan.',
-    avoid:   'July and August are hot and very humid, with the monsoon delivering heavy rains. The Chuseok and Lunar New Year holidays shut many businesses and cause transport overcrowding.',
-    tip:     'The DMZ tours operate year-round; book in advance regardless of season as group sizes are limited.',
+    summary: 'Spring brings cherry blossoms to Seoul\'s Han River parks and Jeju Island, while autumn paints the Seoraksan and Naejangsan national parks in brilliant reds and yellows. Both seasons offer excellent conditions for hiking, food exploration, and temple stays.',
+    avoid:   'July and August are oppressively hot and humid, with the Changma monsoon delivering extended rain periods. The Chuseok and Lunar New Year holidays cause extreme transport congestion.',
+    tip:     'Seoul\'s palaces are free on the last Wednesday of each month; many budget guesthouses in the Hongdae and Insadong areas book out for the Cherry Blossom Festival weekend.',
   },
   india: {
     months:  'October–March',
-    summary: 'The cool, dry winter months offer the most comfortable conditions across most of India, from the palaces of Rajasthan to the beaches of Kerala and the temples of Tamil Nadu. The Himalayas are best visited in spring (April–May) and autumn (September–October) when trekking conditions are optimal.',
-    avoid:   'The monsoon (June–September) brings heavy rains across much of the country, making some regions impassable, though it rejuvenates the landscape and lowers prices significantly.',
-    tip:     'Avoid Diwali (October–November) if you want quieter guesthouses; join it if you want one of the world\'s most spectacular light festivals.',
+    summary: 'The Indian winter is the prime season for the Golden Triangle (Delhi, Agra, Jaipur), Kerala\'s backwaters, and Goa\'s beaches. The Himalayas (Ladakh, Manali) are best visited May–September when mountain roads are open.',
+    avoid:   'April and May bring intense pre-monsoon heat across the north; the monsoon (June–September) makes many tourist roads muddy, though Kerala\'s backwaters and Rajasthan\'s havelis are accessible year-round.',
+    tip:     'Taj Mahal entry is limited to timed slots in certain areas — pre-book online to avoid the long ticket queues.',
   },
   indonesia: {
     months:  'April–October',
@@ -56,9 +56,9 @@ const COUNTRY_BEST_TIME = {
   },
   cambodia: {
     months:  'November–April',
-    summary: 'The dry season offers the best conditions for exploring Angkor Wat and the surrounding temple complexes, with clear skies and manageable heat before March. The golden light of November and December is particularly beautiful on the ancient sandstone towers at sunrise.',
-    avoid:   'May through October brings heavy monsoon rains, though the lush green countryside can be beautiful and Tonlé Sap Lake reaches its dramatic maximum extent.',
-    tip:     'Visit Angkor at sunrise on weekdays for the best photography; the site opens at 5am and the crowds arrive noticeably later.',
+    summary: 'The cool dry season is ideal for Angkor Wat, with manageable heat, clear skies, and sunset lighting that turns the ancient sandstone towers a vivid gold. The Tonlé Sap Lake is at its receding stage in winter, concentrating wildlife in smaller areas.',
+    avoid:   'May through October is the wet season; while Angkor itself remains accessible, some rural roads and jungle trails become impassable.',
+    tip:     'A three-day Angkor pass offers the best value; start with the outer temples on day one when you have the most energy.',
   },
   malaysia: {
     months:  'March–October (west coast); October–March (east coast)',
@@ -131,24 +131,6 @@ const COUNTRY_BEST_TIME = {
     summary: 'Autumn brings cooler, drier weather perfect for hiking Taroko Gorge and exploring Taipei\'s night markets, while spring offers comfortable temperatures and colourful cherry blossoms in Yangmingshan National Park. Both seasons avoid the summer heat and typhoon risk.',
     avoid:   'Typhoon season (July–October) can disrupt mountain hiking routes, and June–September is hot and humid throughout the island.',
     tip:     'The Alishan Forest Railway is best ridden before 8am to reach the sunrise viewing platform before the coaches arrive.',
-  },
-  'south-korea': {
-    months:  'April–June and September–November',
-    summary: 'Spring brings cherry blossoms to Seoul\'s Han River parks and Jeju Island, while autumn paints the Seoraksan and Naejangsan national parks in brilliant reds and yellows. Both seasons offer excellent conditions for hiking, food exploration, and temple stays.',
-    avoid:   'July and August are oppressively hot and humid, with the Changma monsoon delivering extended rain periods. The Chuseok and Lunar New Year holidays cause extreme transport congestion.',
-    tip:     'Seoul\'s palaces are free on the last Wednesday of each month; many budget guesthouses in the Hongdae and Insadong areas book out for the Cherry Blossom Festival weekend.',
-  },
-  cambodia: {
-    months:  'November–April',
-    summary: 'The cool dry season is ideal for Angkor Wat, with manageable heat, clear skies, and sunset lighting that turns the ancient sandstone towers a vivid gold. The Tonlé Sap Lake is at its receding stage in winter, concentrating wildlife in smaller areas.',
-    avoid:   'May through October is the wet season; while Angkor itself remains accessible, some rural roads and jungle trails become impassable.',
-    tip:     'A three-day Angkor pass offers the best value; start with the outer temples on day one when you have the most energy.',
-  },
-  india: {
-    months:  'October–March',
-    summary: 'The Indian winter is the prime season for the Golden Triangle (Delhi, Agra, Jaipur), Kerala\'s backwaters, and Goa\'s beaches. The Himalayas (Ladakh, Manali) are best visited May–September when mountain roads are open.',
-    avoid:   'April and May bring intense pre-monsoon heat across the north; the monsoon (June–September) makes many tourist roads muddy, though Kerala\'s backwaters and Rajasthan\'s havelis are accessible year-round.',
-    tip:     'Taj Mahal entry is limited to timed slots in certain areas — pre-book online to avoid the long ticket queues.',
   },
   turkey: {
     months:  'April–June and September–October',
@@ -542,9 +524,9 @@ const COUNTRY_BEST_TIME = {
   },
   kenya: {
     months:  'July–October and January–March',
-    summary: 'The Maasai Mara\'s Great Migration peak (July–October) is when millions of wildebeest cross the Mara River, drawing enormous wildlife and lion activity. The short dry season (January–March) is calmer, with excellent wildlife and lower prices than the main migration season.',
-    avoid:   'April and May bring the long rains, making some park roads impassable; October can see short rains begin early, affecting the Mara plains.',
-    tip:     'Balloon safaris over the Mara are best in September and October when the migration is most concentrated; book directly with camps to avoid third-party markups.',
+    summary: 'Kenya\'s peak safari season (July–October) sees the greatest concentration of wildlife including the world-famous Mara River wildebeest crossings. January through March offers excellent game viewing at lower prices and with fewer visitors.',
+    avoid:   'April and May bring Kenya\'s long rains; some park roads become inaccessible and prices drop significantly. October can see the short rains beginning to affect the northern Mara.',
+    tip:     'The Amboseli National Park is at its best November through February when Kilimanjaro\'s summit is most frequently clear and the elephants gather on the dried lake bed.',
   },
   tanzania: {
     months:  'June–October and January–February',
@@ -635,12 +617,6 @@ const COUNTRY_BEST_TIME = {
     summary: 'Mozambique\'s dry season is ideal for the pristine reefs of Quirimbas Archipelago, Bazaruto\'s whale shark diving (October), and the colonial Portuguese-influenced architecture of Ilha de Moçambique (a UNESCO site). The roads north of Pemba are best driven in the dry months.',
     avoid:   'November through March brings cyclone risk and heavy rains to the Mozambican coast; the Niassa Reserve and Gorongosa roads are often impassable during this period.',
     tip:     'The dhow sailing culture in the Quirimbas Archipelago offers one of Africa\'s most beautiful traditional travel experiences — multi-day island-hopping by local boat.',
-  },
-  kenya: {
-    months:  'July–October and January–March',
-    summary: 'Kenya\'s peak safari season (July–October) sees the greatest concentration of wildlife including the world-famous Mara River wildebeest crossings. January through March offers excellent game viewing at lower prices and with fewer visitors.',
-    avoid:   'April and May bring Kenya\'s long rains; some park roads become inaccessible and prices drop significantly. October can see the short rains beginning to affect the northern Mara.',
-    tip:     'The Amboseli National Park is at its best November through February when Kilimanjaro\'s summit is most frequently clear and the elephants gather on the dried lake bed.',
   },
 
   // ── Americas ─────────────────────────────────────────────────────────────

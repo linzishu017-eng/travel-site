@@ -1,4 +1,3 @@
-/* global process */
 const FLIGHTS = 'https://api.duffel.com/air/offer_requests?return_offers=true&supplier_timeout=7000'
 const STAYS = 'https://api.duffel.com/stays/search'
 

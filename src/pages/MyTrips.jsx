@@ -117,34 +117,33 @@ function TripCard({ trip, onDelete }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function MyTrips() {
+  const { user, loading } = useAuth()
+  return <AccountTrips key={user?.id ?? 'guest'} userId={user?.id} authLoading={loading} />
+}
+
+function AccountTrips({ userId, authLoading }) {
   const { t } = useTranslation()
-  const { user, loading: authLoading } = useAuth()
-  const [trips,   setTrips]   = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error,   setError]   = useState('')
+  const [result, setResult] = useState(null)
+  const trips = result?.trips ?? []
+  const loading = result === null
+  const error = result?.failed ? t('mytrips.failedLoad') : ''
 
   useEffect(() => {
-    if (authLoading) return
-    if (!user) { setLoading(false); return }
-
-    setLoading(true)
-    setError('')
-    fetchSavedTrips(user.id)
-      .then((data) => { setTrips(data); setLoading(false) })
-      .catch((err) => {
-        console.error('Load trips failed:', err)
-        setError(t('mytrips.failedLoad'))
-        setLoading(false)
-      })
-  }, [user, authLoading, t])
+    if (!userId) return
+    let active = true
+    fetchSavedTrips(userId)
+      .then(data => { if (active) setResult({ trips: data }) })
+      .catch(() => { if (active) setResult({ failed: true }) })
+    return () => { active = false }
+  }, [userId])
 
   async function handleDelete(tripId) {
     await deleteSavedTrip(tripId)
-    setTrips((prev) => prev.filter((t) => t.id !== tripId))
+    setResult(previous => ({ trips: previous.trips.filter(trip => trip.id !== tripId) }))
   }
 
   // ── Not logged in ─────────────────────────────────────────────────────────
-  if (!authLoading && !user) {
+  if (!authLoading && !userId) {
     return (
       <section className="page">
         <div className="page-card">

@@ -347,6 +347,10 @@ function FeatCard({ attraction, countryHeroUrl, t }) {
 
 export default function Country() {
   const { id } = useParams()
+  return <CountryDetails key={id} id={id} />
+}
+
+function CountryDetails({ id }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const rawId = decodeURIComponent(id ?? '').toLowerCase()
@@ -365,10 +369,10 @@ export default function Country() {
     normalizedId === 'indonesia' ? indonesiaMockData.attractions : [],
   )
   const [isLoading, setIsLoading] = useState(true)
-  const [fetchError, setFetchError] = useState('')
+  const [fetchError, setFetchError] = useState(false)
   const [facts, setFacts] = useState(() => buildInitialFacts(normalizedId, datasetEntry))
   const [overview, setOverview] = useState(() => getCountryOverview(normalizedId))
-  const [bestTimeDetail, setBestTimeDetail] = useState(() => getCountryBestTime(normalizedId))
+  const bestTimeDetail = getCountryBestTime(normalizedId)
 
   const [mapView, setMapView] = useState(() => getStaticMapView(rawId, normalizedId))
   const [mapKey, setMapKey] = useState(() => `${normalizedId}-static`)
@@ -397,26 +401,7 @@ export default function Country() {
 
     const staticView = getStaticMapView(rawId, normalizedId)
     const hasStaticMatch = staticView !== DEFAULT_MAP_VIEW
-    setMapView(staticView)
-    setMapKey(`${normalizedId}-static`)
-
-    const entry = lookupCountry(rawId) ?? lookupCountry(normalizedId)
-    setCountryName(
-      COUNTRY_META[normalizedId]?.name ?? entry?.name ?? formatCountryId(normalizedId),
-    )
-    setHeroUrls(getCountryHeroUrls(normalizedId))
-    setHeroUrlIdx(0)
-    setFacts(buildInitialFacts(normalizedId, entry))
-    setOverview(getCountryOverview(normalizedId))
-    setBestTimeDetail(getCountryBestTime(normalizedId))
-    setRouteStops(['', ''])
-    setRouteResult(null)
-    setRouteError('')
-
     async function load() {
-      setIsLoading(true)
-      setFetchError('')
-
       try {
         const [countryData, regionData, attractionData] = await Promise.all([
           fetchCountryBySlug(normalizedId),
@@ -468,7 +453,7 @@ export default function Country() {
           }
         }
       } catch {
-        if (!cancelled) setFetchError(t('country.fetchError'))
+        if (!cancelled) setFetchError(true)
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -476,7 +461,7 @@ export default function Country() {
 
     load()
     return () => { cancelled = true }
-  }, [normalizedId, rawId, t])
+  }, [normalizedId, rawId])
 
   const attractionMarkers = dedupedAttractions.filter(hasCoordinates)
   const heroSrc = heroUrls[heroUrlIdx] ?? null
@@ -590,12 +575,6 @@ export default function Country() {
   const noAttractions = !isLoading && dedupedAttractions.length === 0
   const hasLimitedData = noRegions && noAttractions
 
-  // Content coverage flags — used for conditional rendering and future feature gating
-  const hasBestTime  = Boolean(bestTimeDetail)
-  const hasFacts     = Boolean(facts?.continent || facts?.capital || facts?.currency)
-  const hasOverview  = Boolean(overview)
-  const hasHeroImage = Boolean(COUNTRY_HERO_IMAGES[normalizedId])
-
   // Primary Wikimedia URL for this country — used as a geographic fallback image
   // for attraction cards that have no Supabase image and no entry in the
   // attractionImageFallbacks dataset (gives context instead of a generic photo).
@@ -642,7 +621,7 @@ export default function Country() {
 
         {fetchError ? (
           <p className="fetch-error" role="alert">
-            {fetchError}
+            {t('country.fetchError')}
           </p>
         ) : null}
 

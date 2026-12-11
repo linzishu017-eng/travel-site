@@ -445,7 +445,6 @@ export const ISO_COUNTRY_CENTERS = {
   suriname:                   { center: [3.92, -56.03],   zoom: 5 },
   'trinidad-and-tobago':      { center: [10.69, -61.22],  zoom: 6 },
   'united-states':            { center: [39.83, -98.58],  zoom: 4 },
-  usa:                        { center: [39.83, -98.58],  zoom: 4 },
   uruguay:                    { center: [-32.52, -55.77], zoom: 5 },
   venezuela:                  { center: [6.42, -66.59],   zoom: 5 },
   // ISO-2

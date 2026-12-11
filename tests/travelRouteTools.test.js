@@ -40,6 +40,10 @@ test('preserves scheduled, requested and ambiguous visit orders', () => {
   assert.strictEqual(applyTravelRouteRepairs(pinned, buildTravelRoute(pinned, stops)), pinned)
   assert.equal(buildTravelRoute([day], stops, { freePrompt: 'See Upper Gardens before Museum.' }).days[0].canApply, false)
   assert.equal(buildTravelRoute([{ ...day, evening: 'Upper Gardens and Museum' }], stops).days[0].canApply, false)
+  assert.equal(buildTravelRoute([day], stops, { language: 'zh-CN' }).days[0].canApply, false)
+  assert.equal(buildTravelRoute([{ ...day, evening: 'Dinner at Museum.' }], stops).days[0].canApply, false)
+  const detailed = [{ ...day, evening: 'Explore the sculpture collection at Museum.' }]
+  assert.equal(applyTravelRouteRepairs(detailed, buildTravelRoute(detailed, stops))[0].afternoon, detailed[0].evening)
 })
 
 test('unknown places, missing coordinates and missing days never generate fictitious transfers', () => {
